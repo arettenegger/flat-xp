@@ -30,7 +30,7 @@
 
   /* ---- Einblenden beim Scrollen ---- */
   if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    var targets = document.querySelectorAll('.fx-col, .tl-item, .post-card, .gallery-card, .fx-gallery figure');
+    var targets = document.querySelectorAll('.fx-col, .post-card, .gallery-card, .fx-gallery figure');
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
@@ -47,26 +47,102 @@
     });
   }
 
-  /* ---- Slider ---- */
+  /* ---- Slider (Startseite): Pfeile, Fortschrittsbalken, Pause, Wischen, Tastatur ---- */
+  var ICON = {
+    prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>',
+    next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
+  };
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll('.fx-slider').forEach(function (slider) {
     var slides = slider.querySelectorAll('.fx-slide');
     var dots = slider.querySelector('.fx-dots');
-    if (!slides.length) return;
-    var i = 0, timer;
-    slides.forEach(function (_, n) {
+    if (!slides.length || !dots) return;
+    var DELAY = 6000, i = 0, timer, paused = reduce, hover = false;
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    slider.setAttribute('role', 'region');
+    slider.setAttribute('aria-roledescription', 'Karussell');
+    slider.setAttribute('aria-label', 'Bilder aus unseren Galerien');
+    slider.tabIndex = 0;
+    slider.style.setProperty('--slide-time', DELAY + 'ms');
+    slides.forEach(function (sl, n) {
+      sl.setAttribute('aria-roledescription', 'Folie');
+      sl.setAttribute('aria-label', (n + 1) + ' von ' + slides.length);
       var b = document.createElement('button');
-      b.setAttribute('aria-label', 'Bild ' + (n + 1));
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Bild ' + (n + 1) + (sl.querySelector('figcaption') ? ': ' + sl.querySelector('figcaption').textContent : ''));
+      b.innerHTML = '<span></span>';
       b.addEventListener('click', function () { show(n); restart(); });
       dots.appendChild(b);
     });
+    var ui = document.createElement('div');
+    ui.className = 'fx-slider-ui';
+    ui.innerHTML = '<span class="fx-count" aria-hidden="true"><b>01</b> / ' + pad(slides.length) + '</span>' +
+      '<button type="button" class="fx-pause"></button>' +
+      '<button type="button" class="fx-prev" aria-label="Vorheriges Bild">' + ICON.prev + '</button>' +
+      '<button type="button" class="fx-next" aria-label="Nächstes Bild">' + ICON.next + '</button>';
+    slider.appendChild(ui);
+    var countEl = ui.querySelector('.fx-count b'), pauseBtn = ui.querySelector('.fx-pause');
+    ui.querySelector('.fx-prev').onclick = function () { show(i - 1); restart(); };
+    ui.querySelector('.fx-next').onclick = function () { show(i + 1); restart(); };
+    pauseBtn.onclick = function () { paused = !paused; restart(); };
+
     function show(n) {
       slides[i].classList.remove('active'); dots.children[i].classList.remove('active');
+      slides[i].setAttribute('aria-hidden', 'true');
       i = (n + slides.length) % slides.length;
       slides[i].classList.add('active'); dots.children[i].classList.add('active');
+      slides[i].removeAttribute('aria-hidden');
+      countEl.textContent = pad(i + 1);
     }
-    function restart() { clearInterval(timer); timer = setInterval(function () { show(i + 1); }, 5000); }
+    function restart() {
+      clearTimeout(timer);
+      var running = !paused && !hover && !document.hidden;
+      slider.classList.toggle('is-paused', !running);
+      pauseBtn.innerHTML = paused ? ICON.play : ICON.pause;
+      pauseBtn.setAttribute('aria-label', paused ? 'Automatisches Wechseln starten' : 'Automatisches Wechseln anhalten');
+      // Fortschrittsbalken neu starten
+      var bar = dots.children[i].firstChild; bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
+      if (running) timer = setTimeout(function () { show(i + 1); restart(); }, DELAY);
+    }
+    slider.addEventListener('mouseenter', function () { hover = true; restart(); });
+    slider.addEventListener('mouseleave', function () { hover = false; restart(); });
+    slider.addEventListener('focusin', function () { hover = true; restart(); });
+    slider.addEventListener('focusout', function (e) { if (!slider.contains(e.relatedTarget)) { hover = false; restart(); } });
+    document.addEventListener('visibilitychange', restart);
+    slider.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { show(i - 1); restart(); }
+      if (e.key === 'ArrowRight') { show(i + 1); restart(); }
+    });
+    var tx = null;
+    slider.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+    slider.addEventListener('touchend', function (e) {
+      if (tx === null) return;
+      var dx = e.changedTouches[0].clientX - tx; tx = null;
+      if (Math.abs(dx) > 40) { show(i + (dx < 0 ? 1 : -1)); restart(); }
+    });
+    slides.forEach(function (sl, n) { if (n) sl.setAttribute('aria-hidden', 'true'); });
     slides[0].classList.add('active'); dots.children[0].classList.add('active');
     restart();
+  });
+
+  /* ---- News-Leiste (Startseite): Pfeile + Zustand am Ende ---- */
+  document.querySelectorAll('.tl-wrap').forEach(function (wrap) {
+    var list = wrap.querySelector('.timeline'), prev = wrap.querySelector('.tl-prev'), next = wrap.querySelector('.tl-next');
+    if (!list || !prev || !next) return;
+    var step = function () { var it = list.querySelector('.tl-item'); return it ? it.getBoundingClientRect().width + 22 : list.clientWidth; };
+    var update = function () {
+      var max = list.scrollWidth - list.clientWidth - 2;
+      prev.disabled = list.scrollLeft <= 2;
+      next.disabled = list.scrollLeft >= max;
+      list.classList.toggle('at-end', list.scrollLeft >= max);
+    };
+    prev.addEventListener('click', function () { list.scrollBy({ left: -step(), behavior: 'smooth' }); });
+    next.addEventListener('click', function () { list.scrollBy({ left: step(), behavior: 'smooth' }); });
+    list.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
   });
 
   /* ---- Lightbox (Wischen, Tastatur, Fokus zurückgeben, Nachbarbilder vorladen) ---- */

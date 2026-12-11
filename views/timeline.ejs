@@ -1,6 +1,7 @@
-<ol class="timeline">
+<div class="tl-wrap">
+<ol class="timeline" tabindex="0" aria-label="Neueste News">
 <% posts.forEach(function (p, i) { var d = new Date(p.date); %>
-  <li class="tl-item <%= i % 2 ? 'right' : 'left' %>" style="grid-row: <%= i + 1 %> / span 2">
+  <li class="tl-item <%= i % 2 ? 'right' : 'left' %>">
     <a class="tl-card" href="/<%= p.slug %>/">
 <% if (p.thumb) { %>      <span class="tl-thumb"><img src="<%= p.thumb %>" alt="" loading="lazy" width="96" height="96"></span>
 <% } else { %>      <span class="tl-thumb tl-thumb--icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="6" cy="10" rx="2" ry="2.6"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14" cy="6" rx="2" ry="2.6"/><ellipse cx="18" cy="10" rx="2" ry="2.6"/><path d="M12 11.5c-2.6 0-5.5 3.6-5.5 6.1 0 1.8 1.4 2.4 2.7 2.4 1.1 0 1.8-.6 2.8-.6s1.7.6 2.8.6c1.3 0 2.7-.6 2.7-2.4 0-2.5-2.9-6.1-5.5-6.1z"/></svg></span>
@@ -14,4 +15,11 @@
   </li>
 <% }); %>
 </ol>
-<p class="center tl-all"><a class="fx-btn" href="/blog/">Alle News</a></p>
+<div class="tl-bar">
+  <a class="fx-btn" href="/blog/">Alle News</a>
+  <span class="tl-nav">
+    <button type="button" class="tl-prev" aria-label="Neuere News"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button type="button" class="tl-next" aria-label="Ältere News"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  </span>
+</div>
+</div>
