@@ -10,7 +10,6 @@
   "since": 2017,
   "menu": [
     { "title": "Home", "url": "/home/", "icon": "/uploads/2017/06/23-1.png" },
-    { "title": "HÜNDINNEN", "url": "/die-huendinnen/", "icon": "/uploads/2017/06/15-1.png" },
     { "title": "Deckrüde", "url": "/deckruden/", "icon": "/uploads/2017/06/18-1.png" },
     {
       "title": "WÜRFE", "url": "#",
