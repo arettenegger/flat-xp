@@ -1,12 +1,17 @@
-<div class="timeline">
-<% var lastMonth = ''; posts.forEach(function (p, i) { var m = fmtMonth(p.date); %>
-<% if (m !== lastMonth) { lastMonth = m; %>  <div class="tl-month"><span><%= m %></span></div>
-<% } %>  <article class="tl-item <%= i % 2 ? 'right' : 'left' %>">
+<ol class="timeline">
+<% posts.forEach(function (p, i) { var d = new Date(p.date); %>
+  <li class="tl-item <%= i % 2 ? 'right' : 'left' %>" style="grid-row: <%= i + 1 %> / span 2">
     <a class="tl-card" href="/<%= p.slug %>/">
-      <h3><%= p.title %></h3>
-      <p><%= p.excerpt.length > 220 ? p.excerpt.slice(0, 220).replace(/\s+\S*$/, '') + ' […]' : p.excerpt %></p>
+<% if (p.thumb) { %>      <span class="tl-thumb"><img src="<%= p.thumb %>" alt="" loading="lazy" width="96" height="96"></span>
+<% } else { %>      <span class="tl-thumb tl-thumb--icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="6" cy="10" rx="2" ry="2.6"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14" cy="6" rx="2" ry="2.6"/><ellipse cx="18" cy="10" rx="2" ry="2.6"/><path d="M12 11.5c-2.6 0-5.5 3.6-5.5 6.1 0 1.8 1.4 2.4 2.7 2.4 1.1 0 1.8-.6 2.8-.6s1.7.6 2.8.6c1.3 0 2.7-.6 2.7-2.4 0-2.5-2.9-6.1-5.5-6.1z"/></svg></span>
+<% } %>      <span class="tl-text">
+        <time class="tl-date" datetime="<%= d.toISOString().slice(0, 10) %>"><%= fmtDate(p.date) %></time>
+        <h3><%= p.title %></h3>
+        <p><%= p.excerpt.length > 150 ? p.excerpt.slice(0, 150).replace(/\s+\S*$/, '') + ' …' : p.excerpt %></p>
+        <span class="tl-more" aria-hidden="true">Weiterlesen</span>
+      </span>
     </a>
-  </article>
+  </li>
 <% }); %>
-</div>
-<p class="center"><a class="fx-btn" href="/blog/">Alle News</a></p>
+</ol>
+<p class="center tl-all"><a class="fx-btn" href="/blog/">Alle News</a></p>

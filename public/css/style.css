@@ -261,21 +261,43 @@ img.alignright { float: right; margin: 4px 0 18px 28px; }
 .fx-dots button { width: 22px; height: 4px; border-radius: 4px; border: 0; background: rgba(255, 255, 255, .45); padding: 0; cursor: pointer; transition: width .3s, background .3s; }
 .fx-dots button.active { background: #fff; width: 40px; }
 
-/* ---------- News: Timeline (Home) ---------- */
-.timeline { position: relative; max-width: 1000px; margin: 30px auto 40px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 90px; }
-.timeline::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: linear-gradient(var(--line), var(--line) 90%, transparent); }
-.tl-month { grid-column: 1 / -1; text-align: center; margin: 26px 0 18px; position: relative; z-index: 1; }
-.tl-month span { display: inline-block; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 5px 16px; font: 600 11px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.tl-item { position: relative; }
+/* ---------- News: Timeline (Home) ----------
+   Karten links/rechts greifen versetzt ineinander (jede Karte spannt 2 Zeilen),
+   kleines Vorschaubild oder Pfoten-Symbol, Datum direkt in der Karte. */
+.timeline {
+  list-style: none; padding: 0; position: relative; max-width: 1040px; margin: 24px auto 32px;
+  display: grid; grid-template-columns: 1fr 1fr; column-gap: 88px; grid-auto-rows: minmax(70px, auto);
+}
+.timeline::before { content: ''; position: absolute; left: 50%; top: 8px; bottom: 0; width: 2px; margin-left: -1px; border-radius: 2px; background: linear-gradient(var(--leaf), var(--line) 30%, var(--line) 85%, transparent); }
+.tl-item { position: relative; padding-bottom: 22px; align-self: start; }
 .tl-item.left { grid-column: 1; }
 .tl-item.right { grid-column: 2; }
-.tl-card { display: block; background: var(--card); border-radius: var(--radius); padding: 26px 28px; color: var(--text); box-shadow: var(--shadow); transition: box-shadow .4s var(--ease), transform .4s var(--ease); }
-.tl-card:hover { color: var(--text); box-shadow: var(--shadow-lg); transform: translateY(-3px); }
-.tl-card h3 { font-size: 22px; margin-bottom: 8px; }
-.tl-card p { margin: 0; font-size: 15px; }
-.tl-item::after { content: ''; position: absolute; top: 32px; width: 11px; height: 11px; border-radius: 50%; background: var(--leaf); box-shadow: 0 0 0 5px var(--paper), 0 0 0 6px var(--line); }
+.tl-item::after { content: ''; position: absolute; top: 30px; width: 14px; height: 14px; border-radius: 50%; background: var(--card); border: 3px solid var(--leaf); box-shadow: 0 0 0 5px var(--paper); }
+.tl-item:first-child::after { background: var(--leaf); box-shadow: 0 0 0 5px var(--paper), 0 0 0 10px rgba(156, 197, 106, .25); }
 .tl-item.left::after { right: -51px; }
 .tl-item.right::after { left: -51px; }
+.tl-item::before { content: ''; position: absolute; top: 36px; width: 30px; height: 2px; background: var(--line); }
+.tl-item.left::before { right: -30px; }
+.tl-item.right::before { left: -30px; }
+.tl-card {
+  display: flex; gap: 18px; align-items: flex-start; padding: 20px 22px; color: var(--text);
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 1px 2px rgba(40, 36, 24, .05), 0 10px 26px -14px rgba(40, 36, 24, .25);
+  transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s;
+}
+.tl-card:hover { color: var(--text); transform: translateY(-3px); border-color: #d3c8b2; box-shadow: 0 2px 6px rgba(40, 36, 24, .07), 0 24px 44px -20px rgba(40, 36, 24, .38); }
+.tl-card:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+.tl-thumb { flex: none; width: 84px; height: 84px; border-radius: 14px; overflow: hidden; background: #eef3e6; display: grid; place-items: center; }
+.tl-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.tl-card:hover .tl-thumb img { transform: scale(1.08); }
+.tl-thumb--icon svg { width: 40px; height: 40px; fill: var(--green); opacity: .55; }
+.tl-text { display: block; min-width: 0; }
+.tl-date { display: inline-block; font: 600 11px/1 var(--head); letter-spacing: .14em; text-transform: uppercase; color: #9a5a1c; margin-bottom: 8px; }
+.tl-card h3 { font-size: 22px; line-height: 1.2; margin: 0 0 6px; }
+.tl-card p { margin: 0; font-size: 15px; line-height: 1.55; color: #5d6056; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tl-more { display: inline-flex; gap: 6px; margin-top: 10px; font: 600 11.5px/1 var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--green); }
+.tl-more::after { content: '→'; transition: transform .25s var(--ease); }
+.tl-card:hover .tl-more::after { transform: translateX(4px); }
+.tl-all { margin-top: 8px; }
 
 /* ---------- News: Übersicht ---------- */
 .hero {
@@ -463,9 +485,9 @@ img.alignright { float: right; margin: 4px 0 18px 28px; }
   .fx-col.w-1-6:not(:has(img)) { display: none; }
   .timeline { grid-template-columns: 1fr; padding-left: 34px; }
   .timeline::before { left: 10px; }
-  .tl-item.left, .tl-item.right { grid-column: 1; margin-bottom: 18px; }
-  .tl-item.left::after, .tl-item.right::after { left: -29px; right: auto; }
-  .tl-month { text-align: left; margin-left: -34px; }
+  .tl-item.left, .tl-item.right { grid-column: 1; grid-row: auto !important; }
+  .tl-item.left::after, .tl-item.right::after { left: -31px; right: auto; }
+  .tl-item.left::before, .tl-item.right::before { display: none; }
   .contact { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   .footer-brand { grid-column: 1 / -1; }
@@ -488,6 +510,9 @@ img.alignright { float: right; margin: 4px 0 18px 28px; }
   .contact-photo { margin: 0 -18px 24px; border-radius: 0; }
   .form-grid { grid-template-columns: 1fr; }
   .contact-head .lead { font-size: 17px; }
+  .tl-card { padding: 16px; gap: 14px; }
+  .tl-thumb { width: 64px; height: 64px; border-radius: 12px; }
+  .tl-card h3 { font-size: 20px; }
 }
 
 /* =========================================================

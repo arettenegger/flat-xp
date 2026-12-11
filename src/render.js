@@ -130,7 +130,7 @@ function routes() {
       list.push(page(url, 'page', {
         ...common, image: DEFAULT_IMAGE,
         jsonld: [{ '@type': 'WebSite', '@id': site.url + '/#website', url: site.url + '/', name: 'Flat-XP', inLanguage: 'de-AT', publisher: { '@id': site.url + '/#zucht' } }, business(site)],
-        html: p.html.replace('<!--NEWS-->', view('timeline', { ...base, posts: posts.slice(0, site.homeNewsCount) })),
+        html: p.html.replace('<!--NEWS-->', view('timeline', { ...base, posts: posts.slice(0, site.homeNewsCount).map(x => ({ ...x, thumb: x.image || shareImage(x.html) })) })),
       }));
       continue;
     }
