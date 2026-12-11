@@ -1,0 +1,24 @@
+<%# Seitenleiste für News-Übersicht und einzelne Beiträge. Erwartet: archive, hereYears %>
+<aside class="news-side" aria-label="Seitenleiste">
+  <section class="side-box side-archive">
+    <h2>Archiv</h2>
+    <ul>
+<% archive.forEach(function (a) { var here = hereYears.indexOf(a.year) !== -1; %>      <li><a href="<%= a.url %>"<% if (here) { %> class="here"<% } %>><span><%= a.year %></span><small><%= a.count %></small></a></li>
+<% }); %>    </ul>
+  </section>
+  <a class="side-box side-dog" href="/deckruden/">
+    <img src="/uploads/2026/12/jamie-stand.jpg" alt="" loading="lazy">
+    <span><small>Unser Deckrüde</small><b>Jamie</b><em>Sweet Licorice Secret Service</em></span>
+  </a>
+  <section class="side-box side-links">
+    <h2>Entdecken</h2>
+    <a href="/bisherige-wuerfe-bei-flat-xp/"><span>Unsere Würfe</span><small>A bis H seit 2004</small></a>
+    <a href="/galerien/"><span>Fotogalerien</span><small>Welpen, Treffen, Training</small></a>
+    <a href="/unvergessen/"><span>Unvergessen</span><small>Unsere Hunde in Erinnerung</small></a>
+  </section>
+  <section class="side-box side-cta">
+    <h2>Bald wieder Nachwuchs</h2>
+    <p>Sie interessieren sich für einen Welpen von Flat-XP? Wir freuen uns auf Ihre Nachricht.</p>
+    <a class="fx-btn" href="/kontakt/">Kontakt aufnehmen</a>
+  </section>
+</aside>

@@ -28,7 +28,7 @@ function loadContent() {
     if (p.image && p.image.startsWith('/') && !fs.existsSync(path.join(ROOT, 'public', decodeURIComponent(p.image)))) p.image = null;
     if (!p.excerpt) {
       p.excerpt = p.html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
-        .replace(/\s+/g, ' ').trim().slice(0, 300);
+        .replace(/\s+/g, ' ').replace(/\s+([,.!?:;)])/g, '$1').trim().slice(0, 300);
     }
     // Viele Beiträge heißen nur wie ihr Datum: dann den ersten Satz als Überschrift verwenden
     const text = p.excerpt.replace(/^\s*\d{1,2}\.\s?\d{1,2}\.\s?\d{2,4}:?\s*/, '').trim();
@@ -218,11 +218,23 @@ function routes() {
   }
 
   // Einzelne Beiträge
+  const norm = s => plain(s).toLowerCase().replace(/[^a-z0-9äöüß]+/g, '');
+  // Überschrift am Anfang des Textes entfernen, wenn sie den Titel nur wiederholt
+  const dropLeadTitle = (html, headline) => html.replace(/^(\s*(?:<div[^>]*>\s*)*)(?:<div class="fx-title">\s*)?<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>(?:\s*<\/div>)?/, (m, pre, t) => {
+    const a = norm(t), b = norm(headline);
+    return a && b && (a === b || a.startsWith(b) || b.startsWith(a)) ? pre : m;
+  });
+  const imgBase = u => decodeURIComponent(String(u).split('?')[0]).split('/').pop().replace(/\.\w+$/, '').replace(/-\d+x\d+$/, '');
   posts.forEach((p, i) => {
     const url = `/${p.slug}/`;
     const image = p.image || shareImage(p.html);
+    // Titelbild nur zeigen, wenn es nicht ohnehin im Text steht
+    const cover = p.image && !decodeURIComponent(p.html).includes(imgBase(p.image)) ? p.image : null;
+    const near = new Set([p.slug, posts[i - 1] && posts[i - 1].slug, posts[i + 1] && posts[i + 1].slug]);
+    const related = posts.filter(x => !near.has(x.slug)).slice(0, 3).map(x => ({ ...x, thumb: x.image || shareImage(x.html) }));
     list.push(page(url, 'post', {
-      title: p.seoTitle || `${p.headline} – News | Flat-XP`, description: p.description || cutText(p.excerpt || plain(p.html)), post: { ...p, html: sharpImages(p.html) },
+      title: p.seoTitle || `${p.headline} – News | Flat-XP`, description: p.description || cutText(p.excerpt || plain(p.html)),
+      post: { ...p, html: sharpImages(dropLeadTitle(p.html, p.headline)) }, cover, related, archive,
       image, ogType: 'article', lastmod: p.modified || p.date,
       newer: posts[i - 1], older: posts[i + 1],
       trail: [['Home', '/home/'], ['News', '/blog/'], [p.title, url]],

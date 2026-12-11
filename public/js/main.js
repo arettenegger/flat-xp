@@ -220,3 +220,12 @@
     cards.forEach(function (c) { c.hidden = !!cat && c.getAttribute('data-cat') !== cat; });
   });
 })();
+
+/* Bilder, die nicht mehr existieren, im Beitrag ausblenden statt als leere Rahmen zu zeigen */
+(function () {
+  function hide(img) { var box = img.closest('a') || img; box.style.display = 'none'; }
+  document.querySelectorAll('.post-body img, .post-cover img').forEach(function (img) {
+    if (img.complete && img.naturalWidth === 0) hide(img);
+    else img.addEventListener('error', function () { hide(img); }, { once: true });
+  });
+})();

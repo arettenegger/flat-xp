@@ -543,7 +543,7 @@
     if (slug && !existing) return go('news');
     const now = new Date();
     const p = existing ? { ...existing.data } : {
-      slug: '', title: `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`,
+      slug: '', title: '',
       date: now.toISOString().slice(0, 19), image: null, excerpt: '', html: '<p>Hier den Text schreiben …</p>', categories: [1],
     };
     let cover = p.image;
@@ -558,7 +558,7 @@
       </div>
       <div class="card">
         <div class="grid3">
-          <label>Überschrift<input id="title" value="${esc(p.title)}"></label>
+          <label>Überschrift<input id="title" value="${esc(p.title)}" placeholder="z. B. Unser I-Wurf ist da" required></label>
           <label>Datum<input id="date" type="date" value="${esc(p.date.slice(0, 10))}"></label>
           <label>Titelbild <span class="hint">(für Übersicht)</span>
             <div class="cover"><img id="coverImg" src="${cover ? esc(displaySrc(cover)) : ''}" alt="" ${cover ? '' : 'hidden'}>
@@ -598,6 +598,7 @@
       const title = $('#title').value.trim();
       const date = $('#date').value;
       if (!title || !date) return toast('Bitte Überschrift und Datum angeben.', true);
+      if (/^\s*\d{1,2}\.\s?\d{1,2}\.\s?\d{2,4}\s*$/.test(title)) return toast('Bitte eine aussagekräftige Überschrift statt des Datums eingeben – das Datum wird automatisch angezeigt.', true);
       const { html, files } = fromDisplay(raw);
       const time = existing && existing.data.date.slice(0, 10) === date ? existing.data.date.slice(10) : 'T12:00:00';
       const data = { ...p, ...seoState, title, date: date + time, image: cover || null, excerpt: '', html, modified: new Date().toISOString().slice(0, 19) };

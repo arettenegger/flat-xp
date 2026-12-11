@@ -1,11 +1,26 @@
-<div class="content narrow">
+<% var MON = ['Jän', 'Feb', 'März', 'Apr', 'Mai', 'Juni', 'Juli', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+   function cut(s, n) { return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + ' …' : s; }
+   var d = new Date(post.date); %>
+<div class="content news post-page">
+<div class="news-layout">
+<div class="news-main">
   <article class="single-post">
     <header class="post-head">
       <a class="back" href="/blog/">Alle News</a>
-      <h1><%= post.headline || post.title %></h1>
-      <p class="meta"><time datetime="<%= new Date(post.date).toISOString().slice(0, 10) %>"><%= fmtDate(post.date) %></time> · <%= site.owner %></p>
+      <div class="post-title">
+        <time class="news-date big" datetime="<%= d.toISOString().slice(0, 10) %>"><b><%= d.getDate() %></b><span><%= MON[d.getMonth()] %></span><i><%= d.getFullYear() %></i></time>
+        <div>
+          <h1><%= post.headline || post.title %></h1>
+          <p class="meta"><time datetime="<%= d.toISOString().slice(0, 10) %>"><%= fmtDate(post.date) %></time> · <%= site.owner %></p>
+        </div>
+      </div>
     </header>
-    <div class="post-body"><%- post.html %></div>
+<% if (cover) { %>    <figure class="post-cover"><a class="lb" href="<%= cover %>"><img src="<%= cover %>" alt="<%= post.headline || post.title %>" fetchpriority="high"></a></figure>
+<% } %>    <div class="post-body"><%- post.html %></div>
+    <footer class="post-foot">
+      <span class="post-sign"><img src="/uploads/2018/06/logo-with-label-star.png" alt="" width="120" height="45" loading="lazy">Flat Coated Retriever aus Admont</span>
+      <a class="back" href="/blog/">Alle News</a>
+    </footer>
   </article>
   <nav class="post-nav" aria-label="Weitere Beiträge">
 <% if (older) { %>    <a class="prev" href="/<%= older.slug %>/"><small>Älterer Beitrag</small><span><%= older.headline || older.title %></span></a>
@@ -14,8 +29,18 @@
 <% } else { %>    <span></span>
 <% } %>
   </nav>
-  <aside class="post-cta">
-    <p>Interesse an einem Welpen von Flat-XP?</p>
-    <a class="fx-btn" href="/kontakt/">Kontakt aufnehmen</a>
-  </aside>
+<% if (related && related.length) { %>
+  <section class="post-related" aria-labelledby="rel-h">
+    <h2 id="rel-h">Aktuelle News</h2>
+    <div class="rel-grid">
+<% related.forEach(function (r) { var rd = new Date(r.date); %>      <a class="rel-card<%= r.thumb ? '' : ' no-img' %>" href="/<%= r.slug %>/">
+        <span class="rel-img"><% if (r.thumb) { %><img src="<%= r.thumb %>" alt="" loading="lazy"><% } %></span>
+        <span class="rel-body"><time datetime="<%= rd.toISOString().slice(0, 10) %>"><%= fmtDate(r.date) %></time><b><%= r.headline %></b><small><%= cut(r.teaser || '', 90) %></small></span>
+      </a>
+<% }); %>    </div>
+  </section>
+<% } %>
+</div>
+<%- include('news-side', { archive: archive, hereYears: [d.getFullYear()] }) %>
+</div>
 </div>
