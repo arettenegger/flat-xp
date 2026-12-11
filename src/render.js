@@ -121,7 +121,7 @@ function routes() {
   list.push({ url: '/', render: () => view('intro', { ...base, title: 'Flat-XP – Dual Purpose Flat Coated Retriever aus Admont, Österreich' }) });
 
   // Inhaltsseiten
-  const wurfMenu = (site.menu.find(m => m.children) || { children: [] }).children;
+  const WUERFE = '/bisherige-wuerfe-bei-flat-xp/';
   for (const p of pages) {
     const url = `/${p.slug}/`;
     const description = p.description || cutText(plain(p.html));
@@ -135,7 +135,7 @@ function routes() {
       continue;
     }
     const trail = [['Home', '/home/']];
-    if (wurfMenu.some(w => w.url === url)) trail.push(['Würfe', url]);
+    if (/^[a-z]-wurf$/.test(p.slug)) trail.push(['Würfe', WUERFE]);
     else if (site.galleries.includes(p.slug)) trail.push(['Galerien', '/galerien/']);
     trail.push([p.title, url]);
     list.push(page(url, 'page', { ...common, trail, jsonld: [crumbs(site, trail)], html: eagerFirst(p.html) }));

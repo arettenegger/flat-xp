@@ -17,7 +17,7 @@
     </div>
     <nav class="main-nav" aria-label="Hauptmenü">
       <ul id="menu">
-<% site.menu.filter(function (i) { return !i.children; }).forEach(function (item) { %>
+<% site.menu.filter(function (i) { return !i.children && !i.hideOnIntro; }).forEach(function (item) { %>
         <li><a href="<%= item.url %>"><% if (item.icon) { %><img src="<%= item.icon %>" alt="" width="20" height="20"><% } %><%= item.title %></a></li>
 <% }); %>
       </ul>

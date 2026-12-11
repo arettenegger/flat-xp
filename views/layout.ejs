@@ -38,7 +38,8 @@
 <% site.menu.forEach(function (item) {
      var active = item.url === current || (item.children && item.children.some(function (c) { return c.url === current; }))
        || (item.url === '/galerien/' && site.galleries.indexOf(current.replace(/\//g, '')) > -1)
-       || (item.url === '/blog/' && /^\/blog\//.test(current)); %>
+       || (item.url === '/blog/' && /^\/blog\//.test(current))
+       || (item.url === '/bisherige-wuerfe-bei-flat-xp/' && /^\/[a-z]-wurf\/$/.test(current)); %>
         <li class="<%= item.children ? 'has-sub' : '' %><%= active ? ' active' : '' %>">
           <a href="<%= item.url %>"<% if (item.children) { %> aria-haspopup="true"<% } %>>
             <% if (item.icon) { %><img src="<%= item.icon %>" alt="" width="20" height="20"><% } %><%= item.title %>
