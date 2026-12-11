@@ -19,6 +19,7 @@
     posts: [],   // { path, data }
     uploads: new Map(), // Webpfad (/uploads/…) -> { path, b64, url }  (noch nicht gespeichert bzw. noch nicht online)
     dirty: false,
+    role: 'admin', // 'admin' oder 'editor' (Content Creator: nur News, nichts löschen)
   };
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -492,9 +493,11 @@
      ========================================================= */
   const view = () => $('#view');
 
+  const EDITOR_VIEWS = ['news', 'news-edit'];
   function route() {
     const h = location.hash.replace(/^#/, '') || 'news';
     const [name, arg] = h.split('/');
+    if (S.role === 'editor' && !EDITOR_VIEWS.includes(name)) { history.replaceState(null, '', '#news'); return newsList(); }
     $$('.side nav a').forEach(a => a.classList.toggle('active', a.dataset.view === name));
     window.scrollTo(0, 0);
     if (name === 'news') return newsList();
@@ -552,7 +555,7 @@
       <div class="head">
         <div><a href="#news">← Alle News</a><h1>${existing ? 'Beitrag bearbeiten' : 'Neuer Beitrag'}</h1></div>
         <div class="actions">
-          ${existing ? `<a class="btn" href="/${esc(p.slug)}/" target="_blank" rel="noopener">Online ansehen ↗</a><button class="btn danger" id="del">Löschen</button>` : ''}
+          ${existing ? `<a class="btn" href="/${esc(p.slug)}/" target="_blank" rel="noopener">Online ansehen ↗</a>${S.role === 'admin' ? '<button class="btn danger" id="del">Löschen</button>' : ''}` : ''}
           <button class="btn primary" id="save">Speichern &amp; veröffentlichen</button>
         </div>
       </div>
@@ -624,7 +627,7 @@
       finally { loading(false); }
     };
 
-    if (existing) $('#del').onclick = async () => {
+    if (existing && $('#del')) $('#del').onclick = async () => {
       if (!confirm(`Beitrag „${p.title}“ wirklich löschen?`)) return;
       loading(true, 'Lösche …');
       try {
@@ -1002,6 +1005,8 @@
   async function start() {
     $('#login').hidden = true;
     try {
+      const me = await gh('/me');
+      S.role = me && me.role === 'editor' ? 'editor' : 'admin';
       await loadAll();
     } catch (e) {
       loading(false);
@@ -1010,7 +1015,8 @@
     }
     $('#app').hidden = false;
     const u = window.XP_FB.user && window.XP_FB.user();
-    if (u && u.email) $('#who').textContent = u.email;
+    if (u && u.email) $('#who').innerHTML = `${esc(u.email)}<small>${S.role === 'editor' ? 'Content Creator' : 'Administrator'}</small>`;
+    document.body.classList.toggle('role-editor', S.role === 'editor');
     deployStatus();
     route();
   }

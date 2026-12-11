@@ -5,9 +5,9 @@ service firebase.storage {
     match /uploads/{allPaths=**} {
       // Bilder sind öffentlich sichtbar (sie stehen auf der Website)
       allow read: if true;
-      // hochladen nur angemeldete Verwaltungs-Konten, nur Bilder bis 10 MB, nichts überschreiben/löschen
+      // hochladen nur angemeldete Verwaltungs-Konten (Administratoren und Content Creator), nur Bilder bis 10 MB, nichts überschreiben/löschen
       allow create: if request.auth != null
-        && request.auth.token.email in ['admin@flat-xp.at']
+        && request.auth.token.email in ['admin@flat-xp.at', 'barbara.aumann@aon.at']
         && request.resource.size < 10 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
     }

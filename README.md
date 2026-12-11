@@ -61,7 +61,9 @@ Einrichtung (einmalig):
 3. *Projekteinstellungen → Meine Apps → Web-App* → die Werte in `public/admin/firebase-config.js` eintragen.
 4. GitHub: Fine-grained Token nur für `flat-xp` (**Contents: Read and write**, **Actions: Read-only**).
 5. SiteGround → Node.js → Umgebungsvariablen: `GITHUB_TOKEN`, `FIREBASE_PROJECT_ID`,
-   `ADMIN_EMAILS` (Komma-getrennt, nur diese Konten dürfen ändern).
+   `ADMIN_EMAILS` (Komma-getrennt, diese Konten dürfen alles ändern) und
+   `EDITOR_EMAILS` (Content Creator: dürfen nur News-Beiträge anlegen/ändern und Bilder hochladen, nichts löschen).
+   Neue Konten zusätzlich in `firebase/storage.rules` eintragen, sonst ist kein Bild-Upload möglich.
 
 ## Bilder & Geschwindigkeit
 

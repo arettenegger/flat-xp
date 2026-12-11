@@ -271,3 +271,7 @@ label.check input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Rolle Content Creator: nur News ---------- */
+.user #who small { display: block; font-size: 11px; color: var(--leaf); font-weight: 600; letter-spacing: .04em; }
+.role-editor .side nav a:not([data-view="news"]) { display: none; }

@@ -44,10 +44,32 @@ const cache = (res, file) => {
   else res.set('Cache-Control', 'public, max-age=2592000');
 };
 /* ---------- Verwaltung: Firebase-Anmeldung prüfen, dann GitHub-Zugriff weiterreichen ----------
-   Umgebungsvariablen: FIREBASE_PROJECT_ID, ADMIN_EMAILS (Komma-Liste), GITHUB_TOKEN
-   (Fine-grained Token nur für das Repo: Contents read/write, Actions read). */
+   Umgebungsvariablen: FIREBASE_PROJECT_ID, ADMIN_EMAILS und EDITOR_EMAILS (Komma-Listen), GITHUB_TOKEN
+   (Fine-grained Token nur für das Repo: Contents read/write, Actions read).
+   Rollen: ADMIN_EMAILS dürfen alles. EDITOR_EMAILS (Content Creator) dürfen nur News-Beiträge
+   anlegen und ändern und Bilder hochladen – nichts löschen, keine Seiten oder Einstellungen. */
 const REPO = process.env.GITHUB_REPO || 'arettenegger/flat-xp';
-const ADMINS = (process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+const BRANCH = 'main';
+const emailList = v => (v || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+const ADMINS = emailList(process.env.ADMIN_EMAILS);
+const EDITORS = emailList(process.env.EDITOR_EMAILS);
+const roleOf = email => { const e = String(email || '').toLowerCase(); return ADMINS.includes(e) ? 'admin' : EDITORS.includes(e) ? 'editor' : null; };
+const { checkEditor } = require('./src/editor-guard');
+const ghApi = async (url, opts = {}) => fetch('https://api.github.com' + url, {
+  ...opts,
+  headers: {
+    Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
+    Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, 'User-Agent': 'flat-xp-admin',
+    ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+  },
+});
+// aktueller Stand von main (für die Prüfung der Editor-Änderungen)
+async function headState() {
+  const ref = await (await ghApi(`/repos/${REPO}/git/ref/heads/${BRANCH}`)).json();
+  const commit = await (await ghApi(`/repos/${REPO}/git/commits/${ref.object.sha}`)).json();
+  return { head: ref.object.sha, tree: commit.tree.sha };
+}
+const editorState = { trees: new Map(), commits: new Set() }; // geprüfte Bäume (→ Basis-Commit) und Commits
 let joseLib, jwks;
 async function verifyFirebase(idToken) {
   const pid = process.env.FIREBASE_PROJECT_ID;
@@ -60,25 +82,28 @@ async function verifyFirebase(idToken) {
 app.use('/admin/api/github', express.json({ limit: '25mb' }), async (req, res) => {
   try {
     if (!process.env.GITHUB_TOKEN) return res.status(500).json({ message: 'GITHUB_TOKEN ist am Server nicht gesetzt.' });
-    if (!ADMINS.length) return res.status(403).json({ message: 'ADMIN_EMAILS ist am Server nicht gesetzt – niemand darf ändern.' });
+    if (!ADMINS.length && !EDITORS.length) return res.status(403).json({ message: 'ADMIN_EMAILS ist am Server nicht gesetzt – niemand darf ändern.' });
     const m = /^Bearer (.+)$/.exec(req.get('authorization') || '');
     let user;
     try { user = await verifyFirebase(m && m[1]); } catch (e) {
       return res.status(e.status || 401).json({ message: e.status ? e.message : 'Anmeldung abgelaufen – bitte neu anmelden.' });
     }
-    if (!ADMINS.includes(String(user.email).toLowerCase())) return res.status(403).json({ message: `Das Konto ${user.email} hat keinen Zugriff auf die Verwaltung.` });
+    const role = roleOf(user.email);
+    if (!role) return res.status(403).json({ message: `Das Konto ${user.email} hat keinen Zugriff auf die Verwaltung.` });
+    // Rolle für die Oberfläche
+    if (req.url === '/me') return res.set('Cache-Control', 'no-store').json({ email: user.email, role });
     // nur dieses Repository, nur die benötigten Methoden
     if (!req.url.startsWith(`/repos/${REPO}/`) || !['GET', 'POST', 'PATCH'].includes(req.method)) return res.status(403).json({ message: 'Nicht erlaubt.' });
-    const r = await fetch('https://api.github.com' + req.url, {
-      method: req.method,
-      headers: {
-        Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
-        Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, 'User-Agent': 'flat-xp-admin',
-        ...(req.method !== 'GET' ? { 'Content-Type': 'application/json' } : {}),
-      },
-      body: req.method !== 'GET' ? JSON.stringify(req.body) : undefined,
-    });
-    res.status(r.status).set('Cache-Control', 'no-store').type(r.headers.get('content-type') || 'application/json').send(Buffer.from(await r.arrayBuffer()));
+    let after = null;
+    if (role === 'editor' && req.method !== 'GET') {
+      const v = await checkEditor({ method: req.method, url: req.url, body: req.body || {}, repo: REPO, branch: BRANCH, state: editorState, headState });
+      if (!v.ok) return res.status(403).json({ message: v.message });
+      after = v.after;
+    }
+    const r = await ghApi(req.url, { method: req.method, body: req.method !== 'GET' ? JSON.stringify(req.body) : undefined });
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (after && r.ok) { try { after(JSON.parse(buf.toString('utf8'))); } catch (e) { /* egal */ } }
+    res.status(r.status).set('Cache-Control', 'no-store').type(r.headers.get('content-type') || 'application/json').send(buf);
   } catch (e) {
     console.error(e);
     res.status(502).json({ message: 'GitHub nicht erreichbar.' });
