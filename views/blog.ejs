@@ -1,24 +1,31 @@
-<section class="hero" style="background-image:url('/uploads/2020/08/KLEIN_Gruppenbild_flat_xp.jpg')">
-  <h1>Unser Nachwuchs</h1>
+<section class="hero page-hero">
+  <img class="page-hero-img" src="/uploads/2020/08/KLEIN_Gruppenbild_flat_xp.jpg" alt="" width="1200" height="269" fetchpriority="high">
+  <div class="page-hero-text">
+    <p class="eyebrow">News aus unserer Zucht</p>
+    <h1>Unser Nachwuchs</h1>
+    <p class="lead">Würfe, Welpen, Prüfungen und Erlebnisse mit unseren Flat Coated Retrievern aus Admont.</p>
+  </div>
 </section>
 <div class="content">
   <div class="post-grid">
-<% posts.forEach(function (p) { %>
-    <article class="post-card">
-<% if (p.image) { %>      <a href="/<%= p.slug %>/" class="post-card-img"><img src="<%= p.image %>" alt="" loading="lazy"></a>
+<% posts.forEach(function (p, n) { var featured = pageNo === 1 && n === 0 && p.image; %>
+    <article class="post-card<%= featured ? ' is-featured' : '' %><%= p.image ? '' : ' no-img' %>">
+<% if (p.image) { %>      <a href="/<%= p.slug %>/" class="post-card-img" tabindex="-1" aria-hidden="true"><img src="<%= p.image %>" alt="" loading="<%= n < 3 ? 'eager' : 'lazy' %>"></a>
 <% } %>      <div class="post-card-body">
+        <p class="meta"><time datetime="<%= new Date(p.date).toISOString().slice(0, 10) %>"><%= fmtDate(p.date) %></time><% if (featured) { %><span class="tag">Neuester Beitrag</span><% } %></p>
         <h2><a href="/<%= p.slug %>/"><%= p.title %></a></h2>
-        <p class="meta"><%= fmtDate(p.date) %></p>
-        <p><%= p.excerpt.length > 200 ? p.excerpt.slice(0, 200).replace(/\s+\S*$/, '') + ' […]' : p.excerpt %></p>
-        <a class="more" href="/<%= p.slug %>/">Weiterlesen</a>
+        <p><%= p.excerpt.length > (featured ? 320 : 160) ? p.excerpt.slice(0, featured ? 320 : 160).replace(/\s+\S*$/, '') + ' …' : p.excerpt %></p>
+        <span class="more" aria-hidden="true">Weiterlesen</span>
       </div>
     </article>
 <% }); %>
   </div>
 <% if (pagesCount > 1) { %>
   <nav class="pagination" aria-label="Seiten">
-<% for (var i = 1; i <= pagesCount; i++) { %>
+<% if (pageNo > 1) { %>    <a class="step" href="<%= pageNo === 2 ? '/blog/' : '/blog/page/' + (pageNo - 1) + '/' %>" rel="prev" aria-label="Vorherige Seite">&larr;</a>
+<% } %><% for (var i = 1; i <= pagesCount; i++) { %>
     <a href="<%= i === 1 ? '/blog/' : '/blog/page/' + i + '/' %>"<% if (i === pageNo) { %> class="current" aria-current="page"<% } %>><%= i %></a>
+<% } %><% if (pageNo < pagesCount) { %>    <a class="step" href="/blog/page/<%= pageNo + 1 %>/" rel="next" aria-label="Nächste Seite">&rarr;</a>
 <% } %>
   </nav>
 <% } %>

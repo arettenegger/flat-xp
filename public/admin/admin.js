@@ -294,7 +294,7 @@
         #ed .fx-col-link{display:none}
         #ed a{cursor:text}
       </style></head>
-      <body><main class="site-main"><div class="content${opts.narrow ? ' narrow' : ''}" id="ed" contenteditable="true">${toDisplay(html)}</div></main></body></html>`;
+      <body class="${opts.home ? 'is-home' : 'sub'}"><main class="site-main"><div class="content${opts.narrow ? ' narrow' : ''}" id="ed" contenteditable="true">${toDisplay(html)}</div></main></body></html>`;
 
     let doc, ed, selImg = null;
     const changed = () => { S.dirty = true; if (opts.onChange) { clearTimeout(changed.t); changed.t = setTimeout(opts.onChange, 400); } };
@@ -751,7 +751,7 @@
       set: f => { Object.assign(seoState, f); S.dirty = true; },
       all: seoItems,
     });
-    editor = createEditor($('#ed'), html, { onChange: () => seo.update() });
+    editor = createEditor($('#ed'), html, { home: slug === 'home', onChange: () => seo.update() });
     $('#title').addEventListener('input', () => { S.dirty = true; seo.update(); });
 
     $('#save').onclick = async () => {

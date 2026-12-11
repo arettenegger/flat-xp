@@ -1,13 +1,21 @@
 <div class="content narrow">
   <article class="single-post">
-    <h1><%= post.title %></h1>
-    <p class="meta"><%= fmtDate(post.date) %></p>
-    <hr class="fx-sep">
+    <header class="post-head">
+      <a class="back" href="/blog/">Alle News</a>
+      <h1><%= post.title %></h1>
+      <p class="meta"><time datetime="<%= new Date(post.date).toISOString().slice(0, 10) %>"><%= fmtDate(post.date) %></time> · <%= site.owner %></p>
+    </header>
     <div class="post-body"><%- post.html %></div>
   </article>
-  <nav class="post-nav">
-    <span><% if (older) { %><a href="/<%= older.slug %>/">&larr; <%= older.title %></a><% } %></span>
-    <a href="/blog/">Alle News</a>
-    <span><% if (newer) { %><a href="/<%= newer.slug %>/"><%= newer.title %> &rarr;</a><% } %></span>
+  <nav class="post-nav" aria-label="Weitere Beiträge">
+<% if (older) { %>    <a class="prev" href="/<%= older.slug %>/"><small>Älterer Beitrag</small><span><%= older.title %></span></a>
+<% } else { %>    <span></span>
+<% } %><% if (newer) { %>    <a class="next" href="/<%= newer.slug %>/"><small>Neuerer Beitrag</small><span><%= newer.title %></span></a>
+<% } else { %>    <span></span>
+<% } %>
   </nav>
+  <aside class="post-cta">
+    <p>Interesse an einem Welpen von Flat-XP?</p>
+    <a class="fx-btn" href="/kontakt/">Kontakt aufnehmen</a>
+  </aside>
 </div>

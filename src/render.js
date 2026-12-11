@@ -138,7 +138,7 @@ function routes() {
     if (wurfMenu.some(w => w.url === url)) trail.push(['Würfe', url]);
     else if (site.galleries.includes(p.slug)) trail.push(['Galerien', '/galerien/']);
     trail.push([p.title, url]);
-    list.push(page(url, 'page', { ...common, jsonld: [crumbs(site, trail)], html: eagerFirst(p.html) }));
+    list.push(page(url, 'page', { ...common, trail, jsonld: [crumbs(site, trail)], html: eagerFirst(p.html) }));
   }
 
   // News-Übersicht mit Seitennummerierung
@@ -149,6 +149,7 @@ function routes() {
       title: i === 1 ? 'News aus unserer Zucht | Flat-XP Flat Coated Retriever' : `News – Seite ${i} | Flat-XP`,
       description: 'Neuigkeiten von Flat-XP: Würfe, Welpen, Prüfungen und Erlebnisse mit unseren Flat Coated Retrievern aus Admont.',
       posts: posts.slice((i - 1) * POSTS_PER_PAGE, i * POSTS_PER_PAGE), pageNo: i, pagesCount,
+      trail: i === 1 ? [['Home', '/home/'], ['News', '/blog/']] : [['Home', '/home/'], ['News', '/blog/'], [`Seite ${i}`, url]],
     }));
   }
 
@@ -160,6 +161,7 @@ function routes() {
       title: p.seoTitle || `${p.title} – News | Flat-XP`, description: p.description || cutText(p.excerpt || plain(p.html)), post: p,
       image, ogType: 'article', lastmod: p.modified || p.date,
       newer: posts[i - 1], older: posts[i + 1],
+      trail: [['Home', '/home/'], ['News', '/blog/'], [p.title, url]],
       jsonld: [{
         '@type': 'BlogPosting', headline: p.title, datePublished: p.date, dateModified: p.modified || p.date,
         mainEntityOfPage: site.url + url, image: abs(site, image || DEFAULT_IMAGE),
@@ -175,12 +177,14 @@ function routes() {
   list.push(page('/galerien/', 'galerien', {
     title: 'Fotogalerien | Flat-XP Flat Coated Retriever', description: 'Fotogalerien von Flat-XP: Welpen, Training, Welpentreffen und Ausstellungen unserer Flat Coated Retriever aus Admont.',
     image: galleries[0] && galleries[0].image ? galleries[0].image.replace(/-\d+x\d+(\.\w+)$/, '$1') : null, galleries,
+    trail: [['Home', '/home/'], ['Galerien', '/galerien/']],
   }));
 
   // Kontakt
   list.push(page('/kontakt/', 'kontakt', {
     title: 'Kontakt | Flat-XP Flat Coated Retriever Admont',
     description: `Kontakt zu Flat-XP – ${site.owner}, ${site.address}. Anfragen zu Welpen, Würfen und Deckrüden.`,
+    trail: [['Home', '/home/'], ['Kontakt', '/kontakt/']],
     jsonld: [business(site), crumbs(site, [['Home', '/home/'], ['Kontakt', '/kontakt/']])],
   }));
   list.push(page('/kontakt/danke/', 'danke', { title: 'Danke | Flat-XP', description: '', noindex: true }));
