@@ -1,1 +1,9 @@
-<div class="content"><%- html %></div>
+<div class="content"><%- html %>
+<% if (typeof galleryNav !== 'undefined' && galleryNav) { %>
+  <nav class="gal-nav" aria-label="Weitere Galerien">
+    <% if (galleryNav.prev) { %><a class="prev" href="/<%= galleryNav.prev.slug %>/"><small>Vorherige Galerie</small><span><%= galleryNav.prev.title %><% if (galleryNav.prev.year) { %> <%= galleryNav.prev.year %><% } %></span></a><% } else { %><span></span><% } %>
+    <a class="all" href="/galerien/">Alle Galerien</a>
+    <% if (galleryNav.next) { %><a class="next" href="/<%= galleryNav.next.slug %>/"><small>Nächste Galerie</small><span><%= galleryNav.next.title %><% if (galleryNav.next.year) { %> <%= galleryNav.next.year %><% } %></span></a><% } else { %><span></span><% } %>
+  </nav>
+<% } %>
+</div>

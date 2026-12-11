@@ -141,9 +141,9 @@
       if (!run) return null;
       const box = $('#deployStatus');
       const when = new Date(run.updated_at).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' });
-      if (run.status !== 'completed') box.innerHTML = '⏳ <b>Wird veröffentlicht …</b><br>Bitte 1–2 Minuten warten.';
-      else if (run.conclusion === 'success') box.innerHTML = `✅ <b>Veröffentlicht</b><br>${when}<br><span>SiteGround übernimmt es innerhalb weniger Minuten.</span>`;
-      else box.innerHTML = `⚠️ <b>Fehler beim Veröffentlichen</b><br><a href="${run.html_url}" target="_blank" rel="noopener">Details</a>`;
+      if (run.status !== 'completed') box.innerHTML = '<span class="dot busy"></span><div><b>Wird veröffentlicht …</b><span>Bitte 1–2 Minuten warten.</span></div>';
+      else if (run.conclusion === 'success') box.innerHTML = `<span class="dot ok"></span><div><b>Veröffentlicht</b><span>${when}</span></div>`;
+      else box.innerHTML = `<span class="dot err"></span><div><b>Fehler beim Veröffentlichen</b><a href="${run.html_url}" target="_blank" rel="noopener">Details</a></div>`;
       return run;
     } catch (e) { return null; } // Token ohne Actions-Recht → einfach nichts anzeigen
   }
@@ -518,7 +518,7 @@
     view().innerHTML = `
       <div class="head">
         <div><h1>News</h1><p>${S.posts.length} Beiträge · die neuesten ${S.site.homeNewsCount} erscheinen auf der Startseite</p></div>
-        <div class="actions"><a class="btn primary" href="#news-edit">＋ Neuer Beitrag</a></div>
+        <div class="actions"><a class="btn primary" href="#news-edit">+ Neuer Beitrag</a></div>
       </div>
       <input class="search" type="search" placeholder="Suchen …" id="q">
       <div class="list" id="list"></div>`;
@@ -553,7 +553,7 @@
         <div><a href="#news">← Alle News</a><h1>${existing ? 'Beitrag bearbeiten' : 'Neuer Beitrag'}</h1></div>
         <div class="actions">
           ${existing ? `<a class="btn" href="/${esc(p.slug)}/" target="_blank" rel="noopener">Online ansehen ↗</a><button class="btn danger" id="del">Löschen</button>` : ''}
-          <button class="btn primary" id="save">💾 Speichern &amp; veröffentlichen</button>
+          <button class="btn primary" id="save">Speichern &amp; veröffentlichen</button>
         </div>
       </div>
       <div class="card">
@@ -652,7 +652,7 @@
     view().innerHTML = `
       <div class="head">
         <div><h1>Seiten</h1><p>${S.pages.length} Seiten</p></div>
-        <div class="actions"><button class="btn primary" id="newPage">＋ Neue Seite</button></div>
+        <div class="actions"><button class="btn primary" id="newPage">+ Neue Seite</button></div>
       </div>
       <input class="search" type="search" placeholder="Suchen …" id="q">
       <div class="list" id="list"></div>`;
@@ -736,7 +736,7 @@
         <div class="actions">
           <a class="btn" href="/${esc(slug)}/" target="_blank" rel="noopener">Online ansehen ↗</a>
           ${protectedPage ? '' : '<button class="btn danger" id="del">Löschen</button>'}
-          <button class="btn primary" id="save">💾 Speichern &amp; veröffentlichen</button>
+          <button class="btn primary" id="save">Speichern &amp; veröffentlichen</button>
         </div>
       </div>
       <div class="card"><label style="margin:0">Name der Seite <span class="hint">(Überschrift in Menü und Übersicht)</span><input id="title" value="${esc(p.title)}"></label></div>
@@ -902,11 +902,10 @@
   /* ---------- Einstellungen ---------- */
   function settings() {
     const site = JSON.parse(JSON.stringify(S.site));
-    const wurf = site.menu.find(m => m.children);
     view().innerHTML = `
       <div class="head">
-        <div><h1>Einstellungen</h1><p>Kontaktdaten, Würfe-Menü, Galerie-Übersicht</p></div>
-        <div class="actions"><button class="btn primary" id="save">💾 Speichern &amp; veröffentlichen</button></div>
+        <div><h1>Einstellungen</h1><p>Kontaktdaten und Galerie-Übersicht</p></div>
+        <div class="actions"><button class="btn primary" id="save">Speichern &amp; veröffentlichen</button></div>
       </div>
       <div class="card">
         <h2 style="margin-top:0">Kontaktdaten <span class="hint">(Fußzeile &amp; Kontaktseite)</span></h2>
@@ -918,12 +917,6 @@
           <label>E-Mail<input data-k="email" value="${esc(site.email)}"></label>
           <label>Anzahl News auf der Startseite<input data-k="homeNewsCount" type="number" min="1" max="30" value="${esc(site.homeNewsCount)}"></label>
         </div>
-      </div>
-      <div class="card">
-        <h2 style="margin-top:0">Menü „WÜRFE“</h2>
-        <p class="hint">Reihenfolge wie im Menü. Adresse „#“ = nur Text, nicht anklickbar (z. B. „Aktuell keine Würfe geplant“).</p>
-        <div id="wurf"></div>
-        <button class="btn small" id="wAdd">＋ Eintrag</button>
       </div>
       <div class="card">
         <h2 style="margin-top:0">Galerie-Übersicht</h2>
@@ -975,21 +968,6 @@
     const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; S.dirty = true; };
     const ops = (i) => `<div class="ops"><button class="btn small" data-up="${i}" title="nach oben">↑</button><button class="btn small" data-down="${i}" title="nach unten">↓</button><button class="btn small danger" data-rm="${i}" title="entfernen">✕</button></div>`;
 
-    function renderWurf() {
-      $('#wurf').innerHTML = wurf.children.map((c, i) => `
-        <div class="menu-row">
-          <input data-i="${i}" data-f="title" value="${esc(c.title)}" placeholder="Text">
-          <select data-i="${i}" data-f="url">
-            <option value="#" ${c.url === '#' ? 'selected' : ''}># (nur Text)</option>
-            ${S.pages.map(p => `<option value="/${esc(p.data.slug)}/" ${c.url === '/' + p.data.slug + '/' ? 'selected' : ''}>${esc(p.data.title)} (/${esc(p.data.slug)}/)</option>`).join('')}
-          </select>
-          ${ops(i)}
-        </div>`).join('');
-      $$('#wurf [data-f]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { wurf.children[el.dataset.i][el.dataset.f] = el.value; S.dirty = true; }));
-      $$('#wurf [data-up]').forEach(b => b.onclick = () => { move(wurf.children, +b.dataset.up, -1); renderWurf(); });
-      $$('#wurf [data-down]').forEach(b => b.onclick = () => { move(wurf.children, +b.dataset.down, 1); renderWurf(); });
-      $$('#wurf [data-rm]').forEach(b => b.onclick = () => { wurf.children.splice(+b.dataset.rm, 1); S.dirty = true; renderWurf(); });
-    }
     function renderGals() {
       $('#gals').innerHTML = site.galleries.map((g, i) => {
         const p = S.pages.find(x => x.data.slug === g);
@@ -999,9 +977,7 @@
       $$('#gals [data-down]').forEach(b => b.onclick = () => { move(site.galleries, +b.dataset.down, 1); renderGals(); });
       $$('#gals [data-rm]').forEach(b => b.onclick = () => { site.galleries.splice(+b.dataset.rm, 1); S.dirty = true; renderGals(); });
     }
-    if (wurf) renderWurf();
     renderGals();
-    $('#wAdd').onclick = () => { wurf.children.push({ title: 'Neuer Eintrag', url: '#' }); S.dirty = true; renderWurf(); };
     $('#gNew').onchange = e => {
       if (e.target.value && !site.galleries.includes(e.target.value)) { site.galleries.push(e.target.value); S.dirty = true; renderGals(); }
       e.target.value = '';
@@ -1032,6 +1008,8 @@
       return showLogin('Fehler beim Laden: ' + e.message);
     }
     $('#app').hidden = false;
+    const u = window.XP_FB.user && window.XP_FB.user();
+    if (u && u.email) $('#who').textContent = u.email;
     deployStatus();
     route();
   }

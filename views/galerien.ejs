@@ -1,15 +1,30 @@
-<div class="content">
+<div class="content galleries-page">
   <header class="page-head">
     <p class="eyebrow">Fotos</p>
     <h1 class="page-title">Galerien</h1>
     <p class="lead">Welpen, Training, Welpentreffen und Ausstellungen – Momente aus vielen Jahren mit unseren Flats.</p>
   </header>
+<% var used = {}; galleries.forEach(function (g) { used[g.cat] = (used[g.cat] || 0) + 1; }); var total = galleries.reduce(function (s, g) { return s + g.count; }, 0); %>
+  <div class="gal-filter" role="group" aria-label="Galerien nach Thema filtern">
+    <button type="button" data-cat="" aria-pressed="true">Alle <small><%= galleries.length %></small></button>
+<% Object.keys(cats).forEach(function (k) { if (!used[k]) return; %>
+    <button type="button" data-cat="<%= k %>" aria-pressed="false"><%= cats[k] %> <small><%= used[k] %></small></button>
+<% }); %>
+  </div>
+  <p class="gal-total"><%= galleries.length %> Galerien · <%= total %> Fotos</p>
   <div class="gallery-index">
-<% galleries.forEach(function (g) { %>
-    <a class="gallery-card" href="/<%= g.slug %>/">
-      <% if (g.image) { %><img src="<%= g.image %>" alt="" loading="lazy"><% } %>
-      <% if (g.count) { %><small><%= g.count %> Fotos</small><% } %>
-      <span><%= g.title %></span>
+<% galleries.forEach(function (g, i) { %>
+    <a class="gal-card" href="/<%= g.slug %>/" data-cat="<%= g.cat %>">
+      <span class="gal-cover">
+        <% if (g.image) { %><img src="<%= g.image %>" alt="" loading="<%= i < 3 ? 'eager' : 'lazy' %>"><% } %>
+        <% if (g.count) { %><small class="gal-count"><%= g.count %> Fotos</small><% } %>
+      </span>
+      <% if (g.thumbs.length) { %><span class="gal-thumbs" aria-hidden="true"><% g.thumbs.forEach(function (t) { %><img src="<%= t %>" alt="" loading="lazy"><% }); %></span><% } %>
+      <span class="gal-body">
+        <small class="gal-meta"><%= g.catLabel %><% if (g.year) { %> · <%= g.year %><% } %></small>
+        <span class="gal-title"><%= g.title %></span>
+        <span class="gal-more">Galerie ansehen</span>
+      </span>
     </a>
 <% }); %>
   </div>

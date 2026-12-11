@@ -2,15 +2,15 @@
   <article class="single-post">
     <header class="post-head">
       <a class="back" href="/blog/">Alle News</a>
-      <h1><%= post.title %></h1>
+      <h1><%= post.headline || post.title %></h1>
       <p class="meta"><time datetime="<%= new Date(post.date).toISOString().slice(0, 10) %>"><%= fmtDate(post.date) %></time> · <%= site.owner %></p>
     </header>
     <div class="post-body"><%- post.html %></div>
   </article>
   <nav class="post-nav" aria-label="Weitere Beiträge">
-<% if (older) { %>    <a class="prev" href="/<%= older.slug %>/"><small>Älterer Beitrag</small><span><%= older.title %></span></a>
+<% if (older) { %>    <a class="prev" href="/<%= older.slug %>/"><small>Älterer Beitrag</small><span><%= older.headline || older.title %></span></a>
 <% } else { %>    <span></span>
-<% } %><% if (newer) { %>    <a class="next" href="/<%= newer.slug %>/"><small>Neuerer Beitrag</small><span><%= newer.title %></span></a>
+<% } %><% if (newer) { %>    <a class="next" href="/<%= newer.slug %>/"><small>Neuerer Beitrag</small><span><%= newer.headline || newer.title %></span></a>
 <% } else { %>    <span></span>
 <% } %>
   </nav>

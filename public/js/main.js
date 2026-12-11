@@ -206,3 +206,17 @@
     }
   });
 })();
+
+/* Galerien: nach Thema filtern */
+(function () {
+  var bar = document.querySelector('.gal-filter');
+  if (!bar) return;
+  var cards = document.querySelectorAll('.gal-card');
+  bar.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var cat = b.getAttribute('data-cat');
+    bar.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    cards.forEach(function (c) { c.hidden = !!cat && c.getAttribute('data-cat') !== cat; });
+  });
+})();

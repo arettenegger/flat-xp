@@ -30,6 +30,19 @@ function loadContent() {
       p.excerpt = p.html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
         .replace(/\s+/g, ' ').trim().slice(0, 300);
     }
+    // Viele Beiträge heißen nur wie ihr Datum: dann den ersten Satz als Überschrift verwenden
+    const text = p.excerpt.replace(/^\s*\d{1,2}\.\s?\d{1,2}\.\s?\d{2,4}:?\s*/, '').trim();
+    if (/^\s*\d{1,2}\.\s?\d{1,2}\.\s?\d{2,4}\s*$/.test(p.title) && text) {
+      const m = text.match(/^(.{12,110}?(?<!\d)[.!?])\s+(?=[A-ZÄÖÜ„"])/);
+      const cut = m ? '' : text.slice(0, 80).replace(/\s+\S*$/, '');
+      let head = m ? m[1] : cut + ' …';
+      head = head.replace(/\s+([!?])/g, '$1').replace(/[.]$/, '');
+      p.headline = head;
+      p.teaser = m ? text.slice(m[0].length) : '… ' + text.slice(cut.length).trim();
+    } else {
+      p.headline = p.title;
+      p.teaser = text;
+    }
   }
   return { site, pages, posts };
 }
@@ -49,9 +62,45 @@ function eagerFirst(html, n = 4) {
   return html.replace(/ loading="lazy"/g, m => (i++ < n ? '' : m));
 }
 
+// Galerie-Bilder: statt des kleinen Vorschaubilds das verlinkte große Bild anzeigen (scharf)
+function sharpImages(html) {
+  return (html || '').replace(/(<a href="([^"]+)" class="lb"[^>]*>\s*<img[^>]*?\bsrc=")([^"]+)"/g,
+    (m, pre, full, thumb) => (/\.(jpe?g|png|webp)(\?|$)/i.test(full) ? pre + full + '"' : m));
+}
+
 function firstImage(html) {
   const m = (html || '').match(/<img[^>]+src="([^"]+)"/);
   return m ? m[1] : null;
+}
+
+/* ---------- Galerien: Titel, Jahr und Thema je Galerie ---------- */
+const GALLERY_META = {
+  'alpha-orion-aus-unserm-a-wurf': { title: 'Alpha Orion aus unserem A-Wurf', cat: 'welpen' },
+  'unser-b-wurf-13-10-2006': { title: 'Unser B-Wurf', year: 2006, cat: 'welpen' },
+  'unser-b-wurf-entwickelt-sich-praechtig': { title: 'Der B-Wurf wird groß', year: 2006, cat: 'welpen' },
+  'meet-the-parents-2006': { title: 'Meet the Parents', year: 2006, cat: 'treffen' },
+  'dummytraining-2007': { title: 'Dummytraining', year: 2007, cat: 'training' },
+  'unser-c-wurf': { title: 'Unser C-Wurf', year: 2009, cat: 'welpen' },
+  'die-gelehrigen-c-chens': { title: 'Die gelehrigen C-Chens', year: 2010, cat: 'welpen' },
+  'unser-d-wurf': { title: 'Unser D-Wurf', year: 2012, cat: 'welpen' },
+  'daisy-galerien-darling': { title: 'Daisy – Darling Desdemona', cat: 'hunde' },
+  'css-2010': { title: 'Clubsiegerschau', year: 2010, cat: 'treffen' },
+  'welpentreffen-2010': { title: 'Welpentreffen', year: 2010, cat: 'treffen' },
+  'welpentreffen-2011': { title: 'Welpentreffen', year: 2011, cat: 'treffen' },
+  'oktobertreffen-2015': { title: 'Oktobertreffen', year: 2015, cat: 'treffen' },
+  'unsere-hunde': { title: 'Unsere Hunde', cat: 'hunde' },
+};
+const GALLERY_CATS = { welpen: 'Würfe & Welpen', treffen: 'Treffen & Ausstellungen', training: 'Training', hunde: 'Unsere Hunde' };
+function galleryList(site, pages) {
+  return site.galleries.map(slug => pages.find(p => p.slug === slug)).filter(Boolean).map(p => {
+    const meta = GALLERY_META[p.slug] || {};
+    const full = [...p.html.matchAll(/<a href="([^"]+)" class="lb"/g)].map(m => m[1].replace(/&amp;/g, '&'));
+    const thumbs = [...p.html.matchAll(/<figure>[\s\S]*?<img[^>]+src="([^"]+)"/g)].map(m => m[1]);
+    return {
+      slug: p.slug, title: meta.title || p.title, year: meta.year || null, cat: meta.cat || 'hunde', catLabel: GALLERY_CATS[meta.cat || 'hunde'],
+      image: full[0] || firstImage(p.html), thumbs: thumbs.slice(1, 4), count: (p.html.match(/<figure>/g) || []).length,
+    };
+  });
 }
 
 /* ---------- SEO-Helfer ---------- */
@@ -138,17 +187,32 @@ function routes() {
     if (/^[a-z]-wurf$/.test(p.slug)) trail.push(['Würfe', WUERFE]);
     else if (site.galleries.includes(p.slug)) trail.push(['Galerien', '/galerien/']);
     trail.push([p.title, url]);
-    list.push(page(url, 'page', { ...common, trail, jsonld: [crumbs(site, trail)], html: eagerFirst(p.html) }));
+    let galleryNav = null;
+    const gi = site.galleries.indexOf(p.slug);
+    if (gi > -1) {
+      const all = galleryList(site, pages);
+      const cur = all.find(g => g.slug === p.slug);
+      galleryNav = { prev: all[gi - 1] || null, next: all[gi + 1] || null, count: cur ? cur.count : 0, catLabel: cur ? cur.catLabel : '' };
+    }
+    list.push(page(url, 'page', { ...common, trail, galleryNav, jsonld: [crumbs(site, trail)], html: eagerFirst(sharpImages(p.html)) }));
   }
 
   // News-Übersicht mit Seitennummerierung
   const pagesCount = Math.max(1, Math.ceil(posts.length / POSTS_PER_PAGE));
+  // Archiv für die Seitenleiste: je Jahr Anzahl und die Seite, auf der das Jahr beginnt
+  const archive = [];
+  posts.forEach((x, i) => {
+    const y = new Date(x.date).getFullYear();
+    let a = archive.find(e => e.year === y);
+    if (!a) { const pg = Math.floor(i / POSTS_PER_PAGE) + 1; a = { year: y, count: 0, url: pg === 1 ? '/blog/' : `/blog/page/${pg}/` }; archive.push(a); }
+    a.count++;
+  });
   for (let i = 1; i <= pagesCount; i++) {
     const url = i === 1 ? '/blog/' : `/blog/page/${i}/`;
     list.push(page(url, 'blog', {
       title: i === 1 ? 'News aus unserer Zucht | Flat-XP Flat Coated Retriever' : `News – Seite ${i} | Flat-XP`,
       description: 'Neuigkeiten von Flat-XP: Würfe, Welpen, Prüfungen und Erlebnisse mit unseren Flat Coated Retrievern aus Admont.',
-      posts: posts.slice((i - 1) * POSTS_PER_PAGE, i * POSTS_PER_PAGE), pageNo: i, pagesCount,
+      posts: posts.slice((i - 1) * POSTS_PER_PAGE, i * POSTS_PER_PAGE).map(x => ({ ...x, thumb: x.image || shareImage(x.html) })), pageNo: i, pagesCount, totalPosts: posts.length, archive,
       trail: i === 1 ? [['Home', '/home/'], ['News', '/blog/']] : [['Home', '/home/'], ['News', '/blog/'], [`Seite ${i}`, url]],
     }));
   }
@@ -158,12 +222,12 @@ function routes() {
     const url = `/${p.slug}/`;
     const image = p.image || shareImage(p.html);
     list.push(page(url, 'post', {
-      title: p.seoTitle || `${p.title} – News | Flat-XP`, description: p.description || cutText(p.excerpt || plain(p.html)), post: p,
+      title: p.seoTitle || `${p.headline} – News | Flat-XP`, description: p.description || cutText(p.excerpt || plain(p.html)), post: { ...p, html: sharpImages(p.html) },
       image, ogType: 'article', lastmod: p.modified || p.date,
       newer: posts[i - 1], older: posts[i + 1],
       trail: [['Home', '/home/'], ['News', '/blog/'], [p.title, url]],
       jsonld: [{
-        '@type': 'BlogPosting', headline: p.title, datePublished: p.date, dateModified: p.modified || p.date,
+        '@type': 'BlogPosting', headline: p.headline, datePublished: p.date, dateModified: p.modified || p.date,
         mainEntityOfPage: site.url + url, image: abs(site, image || DEFAULT_IMAGE),
         author: { '@type': 'Person', name: site.owner }, publisher: { '@id': site.url + '/#zucht' },
         description: p.description || cutText(p.excerpt || plain(p.html)),
@@ -172,11 +236,10 @@ function routes() {
   });
 
   // Galerie-Übersicht
-  const galleries = site.galleries.map(slug => pages.find(p => p.slug === slug)).filter(Boolean)
-    .map(p => ({ slug: p.slug, title: p.title, image: firstImage(p.html), count: (p.html.match(/<figure>/g) || []).length }));
+  const galleries = galleryList(site, pages);
   list.push(page('/galerien/', 'galerien', {
     title: 'Fotogalerien | Flat-XP Flat Coated Retriever', description: 'Fotogalerien von Flat-XP: Welpen, Training, Welpentreffen und Ausstellungen unserer Flat Coated Retriever aus Admont.',
-    image: galleries[0] && galleries[0].image ? galleries[0].image.replace(/-\d+x\d+(\.\w+)$/, '$1') : null, galleries,
+    image: galleries[0] && galleries[0].image ? galleries[0].image : null, galleries, cats: GALLERY_CATS,
     trail: [['Home', '/home/'], ['Galerien', '/galerien/']],
   }));
 

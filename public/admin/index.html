@@ -10,44 +10,56 @@
 <body>
   <!-- Anmeldung -->
   <section id="login" class="login" hidden>
-    <form class="login-box" id="loginForm">
-      <img src="/uploads/2018/06/logo-with-label-star.png" alt="Flat-XP" width="260">
-      <h1>Verwaltung</h1>
-      <p>Bitte mit E-Mail und Passwort anmelden.</p>
-      <label>E-Mail
-        <input type="email" id="email" autocomplete="username" required>
-      </label>
-      <label>Passwort
-        <input type="password" id="password" autocomplete="current-password" required>
-      </label>
-      <label class="check"><input type="checkbox" id="remember"> Auf diesem Gerät angemeldet bleiben</label>
-      <button class="btn primary" type="submit">Anmelden</button>
-      <p class="err" id="loginErr"></p>
-      <button type="button" class="link" id="forgot">Passwort vergessen?</button>
-    </form>
+    <div class="login-visual" aria-hidden="true">
+      <div class="login-quote">
+        <p class="kicker">Flat-XP · Admont</p>
+        <p class="big">Dual Purpose Flat Coated Retriever</p>
+        <p>Hier pflegen Sie News, Seiten und Galerien Ihrer Website.</p>
+      </div>
+    </div>
+    <div class="login-side">
+      <form class="login-box" id="loginForm">
+        <img src="/uploads/2018/06/logo-with-label-star.png" alt="Flat-XP" width="240" height="90">
+        <h1>Willkommen zurück</h1>
+        <p class="sub">Bitte mit E-Mail und Passwort anmelden.</p>
+        <label>E-Mail
+          <input type="email" id="email" autocomplete="username" required>
+        </label>
+        <label>Passwort
+          <input type="password" id="password" autocomplete="current-password" required>
+        </label>
+        <div class="login-row">
+          <label class="check"><input type="checkbox" id="remember"> Angemeldet bleiben</label>
+          <button type="button" class="link" id="forgot">Passwort vergessen?</button>
+        </div>
+        <button class="btn primary big" type="submit">Anmelden</button>
+        <p class="err" id="loginErr" role="alert"></p>
+      </form>
+    </div>
   </section>
 
   <!-- Hauptansicht -->
   <div id="app" class="app" hidden>
     <aside class="side">
-      <div class="brand"><img src="/uploads/2018/06/logo-with-label-star.png" alt="Flat-XP"></div>
-      <nav>
-        <a href="#news" data-view="news">📰 News</a>
-        <a href="#seiten" data-view="seiten">📄 Seiten</a>
-        <a href="#seo" data-view="seo">🔍 SEO</a>
-        <a href="#einstellungen" data-view="einstellungen">⚙️ Einstellungen</a>
+      <div class="brand"><img src="/uploads/2018/06/logo-with-label-star.png" alt="Flat-XP"><span>Verwaltung</span></div>
+      <nav aria-label="Bereiche">
+        <a href="#news" data-view="news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5M8 16h3"/></svg><span>News</span></a>
+        <a href="#seiten" data-view="seiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Seiten</span></a>
+        <a href="#seo" data-view="seo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>SEO</span></a>
+        <a href="#einstellungen" data-view="einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Einstellungen</span></a>
       </nav>
       <div class="side-foot">
         <div id="deployStatus" class="deploy"></div>
-        <a href="/home/" target="_blank" rel="noopener">Website ansehen ↗</a>
-        <button class="link" id="logout">Abmelden</button>
+        <a class="side-link" href="/home/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Website ansehen</span></a>
+        <div class="user"><span class="avatar" aria-hidden="true">FX</span><span id="who">Angemeldet</span>
+          <button class="link" id="logout" title="Abmelden" aria-label="Abmelden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></button></div>
       </div>
     </aside>
     <main class="main" id="view"></main>
   </div>
 
   <div id="loading" class="loading"><div class="spinner"></div><p id="loadingText">Lade …</p></div>
-  <div id="toast" class="toast" hidden></div>
+  <div id="toast" class="toast" hidden role="status"></div>
 
   <script type="module" src="/admin/firebase.js"></script>
   <script src="/admin/seo.js" defer></script>
