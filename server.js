@@ -44,7 +44,8 @@ const cache = (res, file) => {
   else res.set('Cache-Control', 'public, max-age=2592000');
 };
 /* ---------- Verwaltung: Firebase-Anmeldung prüfen, dann GitHub-Zugriff weiterreichen ----------
-   Umgebungsvariablen: FIREBASE_PROJECT_ID, ADMIN_EMAILS und EDITOR_EMAILS (Komma-Listen), GITHUB_TOKEN
+   Umgebungsvariablen: FIREBASE_PROJECT_ID, ADMIN_EMAILS (Komma-Liste), GITHUB_TOKEN;
+   Content Creator stehen in config/editors.json (optional zusätzlich EDITOR_EMAILS)
    (Fine-grained Token nur für das Repo: Contents read/write, Actions read).
    Rollen: ADMIN_EMAILS dürfen alles. EDITOR_EMAILS (Content Creator) dürfen nur News-Beiträge
    anlegen und ändern und Bilder hochladen – nichts löschen, keine Seiten oder Einstellungen. */
@@ -52,7 +53,12 @@ const REPO = process.env.GITHUB_REPO || 'arettenegger/flat-xp';
 const BRANCH = 'main';
 const emailList = v => (v || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
 const ADMINS = emailList(process.env.ADMIN_EMAILS);
-const EDITORS = emailList(process.env.EDITOR_EMAILS);
+// Content Creator: aus config/editors.json und/oder der Umgebungsvariablen EDITOR_EMAILS
+const EDITORS = (() => {
+  let file = [];
+  try { file = JSON.parse(fs.readFileSync(path.join(__dirname, 'config', 'editors.json'), 'utf8')).editors || []; } catch (e) { /* keine Datei */ }
+  return [...new Set([...file.map(x => String(x).trim().toLowerCase()).filter(Boolean), ...emailList(process.env.EDITOR_EMAILS)])];
+})();
 const roleOf = email => { const e = String(email || '').toLowerCase(); return ADMINS.includes(e) ? 'admin' : EDITORS.includes(e) ? 'editor' : null; };
 const { checkEditor } = require('./src/editor-guard');
 const ghApi = async (url, opts = {}) => fetch('https://api.github.com' + url, {

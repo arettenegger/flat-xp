@@ -62,7 +62,8 @@ Einrichtung (einmalig):
 4. GitHub: Fine-grained Token nur für `flat-xp` (**Contents: Read and write**, **Actions: Read-only**).
 5. SiteGround → Node.js → Umgebungsvariablen: `GITHUB_TOKEN`, `FIREBASE_PROJECT_ID`,
    `ADMIN_EMAILS` (Komma-getrennt, diese Konten dürfen alles ändern) und
-   `EDITOR_EMAILS` (Content Creator: dürfen nur News-Beiträge anlegen/ändern und Bilder hochladen, nichts löschen).
+   Content Creator (dürfen nur News-Beiträge anlegen/ändern und Bilder hochladen, nichts löschen)
+   stehen in `config/editors.json` (optional zusätzlich Umgebungsvariable `EDITOR_EMAILS`).
    Neue Konten zusätzlich in `firebase/storage.rules` eintragen, sonst ist kein Bild-Upload möglich.
 
 ## Bilder & Geschwindigkeit

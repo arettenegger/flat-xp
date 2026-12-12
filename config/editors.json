@@ -1,0 +1,6 @@
+{
+  "_info": "Content Creator: duerfen in der Verwaltung nur News-Beitraege anlegen/aendern und Bilder hochladen, nichts loeschen. Adressen zusaetzlich in firebase/storage.rules eintragen.",
+  "editors": [
+    "barbara.aumann@aon.at"
+  ]
+}
