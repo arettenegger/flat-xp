@@ -1,0 +1,22 @@
+{
+  "name": "Flat-XP – Flat Coated Retriever aus Admont",
+  "short_name": "Flat-XP",
+  "lang": "de-AT",
+  "start_url": "/home/",
+  "display": "browser",
+  "background_color": "#f6f3ec",
+  "theme_color": "#346533",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
