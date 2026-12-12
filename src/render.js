@@ -62,6 +62,20 @@ function eagerFirst(html, n = 4) {
   return html.replace(/ loading="lazy"/g, m => (i++ < n ? '' : m));
 }
 
+// Bilder ohne Beschreibung bekommen einen Alternativtext aus der Überschrift (Barrierefreiheit, Bildersuche)
+function fillAlt(html, headline) {
+  const base = plain(headline).replace(/"/g, '');
+  let n = 0;
+  return (html || '').replace(/<img\b([^>]*)>/g, (m, attrs) => {
+    if (/\balt="[^"]+"/.test(attrs)) return m;
+    const w = +((attrs.match(/\bwidth="(\d+)"/) || [])[1] || 0);
+    if (w && w < 60) return m.includes('alt=') ? m : '<img alt=""' + attrs + '>'; // kleine Symbole bleiben dekorativ
+    n++;
+    const alt = n === 1 ? base + ' – Flat Coated Retriever von Flat-XP' : base + ' – Foto ' + n;
+    return '<img' + attrs.replace(/\salt=""/, '') + ' alt="' + alt + '">';
+  });
+}
+
 // Galerie-Bilder: statt des kleinen Vorschaubilds das verlinkte große Bild anzeigen (scharf)
 function sharpImages(html) {
   return (html || '').replace(/(<a href="([^"]+)" class="lb"[^>]*>\s*<img[^>]*?\bsrc=")([^"]+)"/g,
@@ -259,7 +273,9 @@ function routes() {
     const url = i === 1 ? '/blog/' : `/blog/page/${i}/`;
     list.push(page(url, 'blog', {
       title: i === 1 ? 'News aus unserer Zucht | Flat-XP Flat Coated Retriever' : `News – Seite ${i} | Flat-XP`,
-      description: 'Neuigkeiten von Flat-XP: Würfe, Welpen, Prüfungen und Erlebnisse mit unseren Flat Coated Retrievern aus Admont.',
+      description: i === 1
+        ? 'Neuigkeiten von Flat-XP: Würfe, Welpen, Prüfungen und Erlebnisse mit unseren Flat Coated Retrievern aus Admont.'
+        : `Ältere News von Flat-XP, Seite ${i}: Würfe, Flat Coated Retriever Welpen, Prüfungen und Treffen unserer Zucht aus Admont.`,
       posts: posts.slice((i - 1) * POSTS_PER_PAGE, i * POSTS_PER_PAGE).map(x => ({ ...x, thumb: x.image || shareImage(x.html) })), pageNo: i, pagesCount, totalPosts: posts.length, archive,
       trail: i === 1 ? [['Home', '/home/'], ['News', '/blog/']] : [['Home', '/home/'], ['News', '/blog/'], [`Seite ${i}`, url]],
     }));
@@ -282,7 +298,7 @@ function routes() {
     const related = posts.filter(x => !near.has(x.slug)).slice(0, 3).map(x => ({ ...x, thumb: x.image || shareImage(x.html) }));
     list.push(page(url, 'post', {
       title: p.seoTitle || `${p.headline} – News | Flat-XP`, description: p.description || cutText(p.excerpt || plain(p.html)),
-      post: { ...p, html: sharpImages(dropLeadTitle(p.html, p.headline)) }, cover, related, archive,
+      post: { ...p, html: fillAlt(sharpImages(dropLeadTitle(p.html, p.headline)), p.headline) }, cover, related, archive,
       image, ogType: 'article', lastmod: p.modified || p.date,
       newer: posts[i - 1], older: posts[i + 1],
       trail: [['Home', '/home/'], ['News', '/blog/'], [p.title, url]],
@@ -290,7 +306,8 @@ function routes() {
         '@type': 'BlogPosting', headline: p.headline, datePublished: p.date, dateModified: p.modified || p.date,
         mainEntityOfPage: site.url + url, image: abs(site, image || DEFAULT_IMAGE),
         author: { '@type': 'Person', name: site.owner }, publisher: { '@id': site.url + '/#zucht' },
-        description: p.description || cutText(p.excerpt || plain(p.html)),
+        description: p.description || cutText(p.excerpt || plain(p.html)), inLanguage: 'de-AT',
+        ...(p.keyword ? { keywords: p.keyword } : {}),
       }, crumbs(site, [['Home', '/home/'], ['News', '/blog/'], [p.title, url]])],
     }));
   });
