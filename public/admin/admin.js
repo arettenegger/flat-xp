@@ -166,29 +166,80 @@
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'bild';
   }
 
-  /** Bild verkleinern (und optional quadratisch zuschneiden), als JPEG vormerken. */
-  async function prepareImage(file, { max = 1600, square = 0, suffix = '' } = {}) {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  /* ---------- Bild-Optimierung beim Hochladen ----------
+     Jedes Foto wird im Browser neu berechnet, bevor es hochgeladen wird:
+     richtig gedreht, auf max. 1600 px verkleinert (in Stufen, damit es scharf bleibt),
+     als WebP gespeichert (JPEG, falls der Browser kein WebP kann) und so lange
+     leicht stärker komprimiert, bis es unter dem Größenziel liegt.
+     Dabei fallen alle Metadaten weg – auch der GPS-Standort von Handyfotos. */
+  const IMG_TARGET = 400 * 1024; // Ziel für ein großes Foto
+  const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  async function decodeImage(file) {
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { /* weiter unten */ }
+    // Ersatzweg über <img> (z. B. ältere Browser)
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      return img;
+    } catch (e) {
+      const heic = /\.(heic|heif)$/i.test(file.name) || /hei[cf]/i.test(file.type);
+      throw new Error(heic
+        ? 'iPhone-Fotos im HEIC-Format kann dieser Browser nicht lesen. Bitte am iPhone unter Einstellungen → Kamera → Formate „Maximale Kompatibilität“ wählen oder das Foto als JPEG exportieren.'
+        : `„${file.name}“ ist kein lesbares Bild.`);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  // in Halbierungs-Schritten verkleinern: deutlich schärfer als ein großer Sprung
+  function drawScaled(src, sx, sy, sw, sh, w, h) {
+    let cur = src, cx = sx, cy = sy, cw = sw, ch = sh;
+    while (cw / 2 >= w && ch / 2 >= h) {
+      const t = document.createElement('canvas'); t.width = Math.round(cw / 2); t.height = Math.round(ch / 2);
+      const g = t.getContext('2d'); g.imageSmoothingQuality = 'high';
+      g.drawImage(cur, cx, cy, cw, ch, 0, 0, t.width, t.height);
+      cur = t; cx = 0; cy = 0; cw = t.width; ch = t.height;
+    }
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); // transparente PNGs nicht schwarz werden lassen
+    g.drawImage(cur, cx, cy, cw, ch, 0, 0, w, h);
+    return c;
+  }
+  const toBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
+  async function encode(c, target) {
+    let type = 'image/webp';
+    let blob = await toBlob(c, type, 0.82);
+    if (!blob || blob.type !== 'image/webp') { type = 'image/jpeg'; blob = await toBlob(c, type, 0.82); }
+    for (const q of [0.74, 0.66, 0.58]) {
+      if (blob.size <= target) break;
+      blob = await toBlob(c, type, q);
+    }
+    return blob;
+  }
+
+  /** Bild optimieren (und optional quadratisch zuschneiden) und in Firebase Storage hochladen. */
+  async function prepareImage(file, { max = 1600, square = 0, suffix = '', quiet = false } = {}) {
+    let bmp;
+    try { bmp = await decodeImage(file); } catch (e) { toast(e.message, true); throw e; }
     let sw = bmp.width, sh = bmp.height, sx = 0, sy = 0, w, h;
     if (square) {
-      const s = Math.min(sw, sh); sx = (sw - s) / 2; sy = (sh - s) / 2; sw = sh = s; w = h = square;
+      const s = Math.min(sw, sh); sx = (sw - s) / 2; sy = (sh - s) / 2; sw = sh = s; w = h = Math.min(square, s);
     } else {
       const k = Math.min(1, max / Math.max(sw, sh)); w = Math.round(sw * k); h = Math.round(sh * k);
     }
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, w, h);
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    const c = drawScaled(bmp, sx, sy, sw, sh, w, h);
+    if (bmp.close) bmp.close();
+    const blob = await encode(c, square ? 60 * 1024 : Math.round(IMG_TARGET * (w * h) / (1600 * 1200)) || IMG_TARGET);
+    const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
     const d = new Date();
     const base = slugify(file.name.replace(/\.[^.]+$/, ''));
     // direkt in Firebase Storage hochladen; die Adresse ist sofort öffentlich gültig
-    const path = `uploads/${d.getFullYear()}/${pad(d.getMonth() + 1)}/${base}-${Date.now().toString(36)}${suffix}.jpg`;
+    const path = `uploads/${d.getFullYear()}/${pad(d.getMonth() + 1)}/${base}-${Date.now().toString(36)}${suffix}.${ext}`;
     const prev = $('#loadingText').textContent;
-    $('#loadingText').textContent = 'Lade Bild hoch …';
+    $('#loadingText').textContent = 'Optimiere und lade Bild hoch …';
     const was = $('#loading').hidden; $('#loading').hidden = false;
     try {
       const web = await window.XP_FB.upload(path, blob);
-      return { web, url: web, w, h };
+      if (!quiet && !suffix) toast(`Bild optimiert: ${fmtSize(file.size)} → ${fmtSize(blob.size)} (${w} × ${h} px)`);
+      return { web, url: web, w, h, size: blob.size };
     } catch (e) {
       toast('Bild-Upload fehlgeschlagen: ' + e.message, true);
       throw e;
