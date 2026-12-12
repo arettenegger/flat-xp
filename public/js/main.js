@@ -250,3 +250,24 @@
     else img.addEventListener('error', function () { hide(img); }, { once: true });
   });
 })();
+
+/* Datenschutz: aktuellen Abschnitt im Inhaltsverzeichnis markieren */
+(function () {
+  var links = document.querySelectorAll('.legal-toc a');
+  if (!links.length) return;
+  var secs = Array.prototype.map.call(links, function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  var ticking = false;
+  function update() {
+    ticking = false;
+    var cur = 0;
+    secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= window.innerHeight * 0.3) cur = i; });
+    // ganz unten: letzter Abschnitt, auch wenn er nicht bis nach oben scrollen kann
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = secs.length - 1;
+    links.forEach(function (a, i) {
+      a.classList.toggle('is-active', i === cur);
+      if (i === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
+})();

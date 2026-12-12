@@ -1014,6 +1014,62 @@ html:has(body.sub) { scroll-padding-top: 80px; }
   .sub .thanks-links { grid-template-columns: 1fr; }
 }
 
+/* ---------- Rechtliches: Impressum & Datenschutz ---------- */
+.sub .legal { max-width: 1080px; margin: 0 auto; }
+.sub .legal-head { max-width: 720px; margin: 0 0 40px; padding-bottom: 32px; border-bottom: 1px solid var(--line); }
+.sub .legal-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 14px; font: 600 11.5px/1 var(--head); letter-spacing: .2em; text-transform: uppercase; color: var(--amber); }
+.sub .legal-eyebrow::before { content: ''; width: 22px; height: 1px; background: currentColor; }
+.sub .legal-head h1 { margin: 0 0 12px; font-size: clamp(36px, 5vw, 56px); line-height: 1.05; }
+.sub .legal-lead { margin: 0 0 24px; font-size: 18px; color: var(--muted); max-width: 56ch; }
+.sub .legal-switch { display: inline-flex; gap: 4px; padding: 4px; background: var(--sand); border-radius: 999px; }
+.sub .legal-switch a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; font: 600 13px var(--head); color: var(--text); text-decoration: none; transition: background .2s, color .2s; }
+.sub .legal-switch a:hover { background: rgba(255, 255, 255, .6); }
+.sub .legal-switch a[aria-current="page"] { background: var(--green); color: #fff; }
+.sub .legal-layout.has-toc { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 56px; align-items: start; }
+.sub .legal-toc { position: sticky; top: 24px; }
+.sub .legal-toc p { margin: 0 0 12px; font: 600 11px var(--head); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.sub .legal-toc ol { list-style: none; margin: 0; padding: 0; counter-reset: toc; border-left: 1px solid var(--line); }
+.sub .legal-toc li { counter-increment: toc; }
+.sub .legal-toc a { display: flex; gap: 10px; padding: 7px 0 7px 16px; margin-left: -1px; border-left: 2px solid transparent; font: 500 14px/1.35 var(--head); color: var(--text); text-decoration: none; transition: color .2s, border-color .2s; }
+.sub .legal-toc a::before { content: counter(toc); min-width: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sub .legal-toc a:hover, .sub .legal-toc a.is-active { color: var(--green); border-left-color: var(--green); }
+.sub .legal-body { max-width: 720px; min-width: 0; }
+.sub .legal-sec { scroll-margin-top: 24px; padding-bottom: 8px; }
+.sub .legal-sec + .legal-sec { margin-top: 36px; padding-top: 36px; border-top: 1px solid var(--line); }
+.sub .legal-body h2 { margin: 0 0 18px; font-size: clamp(24px, 2.6vw, 30px); }
+.sub .legal-body h3 { margin: 28px 0 10px; font: 700 17px/1.35 var(--head); letter-spacing: 0; color: var(--ink); }
+.sub .legal-body h4 { margin: 24px 0 8px; font: 700 15.5px/1.35 var(--head); color: var(--ink); }
+.sub .legal-body p, .sub .legal-body li { font-size: 16.5px; line-height: 1.7; }
+.sub .legal-body p { margin: 0 0 14px; }
+.sub .legal-body a { color: var(--green); overflow-wrap: anywhere; }
+.sub .legal-body strong { color: var(--ink); }
+.sub .legal-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 40px; }
+.sub .legal-cards .legal-sec { margin: 0; padding: 24px 26px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+.sub .legal-cards .legal-sec + .legal-sec { margin: 0; padding-top: 24px; border-top: 1px solid var(--line); }
+.sub .legal-cards h2 { margin: 0 0 12px; font: 600 11.5px/1.4 var(--head); letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
+.sub .legal-cards p { margin: 0 0 6px; font-size: 17px; }
+.sub .legal-cards .legal-sec:first-child p:first-of-type { font-weight: 700; color: var(--ink); }
+.sub .legal-cards + .legal-sec { margin-top: 0; padding-top: 0; border-top: 0; }
+.sub .legal-en { margin-top: 48px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.sub .legal-en summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 22px; cursor: pointer; font: 600 14px var(--head); color: var(--ink); list-style: none; }
+.sub .legal-en summary::-webkit-details-marker { display: none; }
+.sub .legal-en summary::after { content: ''; width: 9px; height: 9px; border-right: 2px solid var(--green); border-bottom: 2px solid var(--green); transform: rotate(45deg); transition: transform .2s var(--ease); }
+.sub .legal-en[open] summary::after { transform: rotate(-135deg); }
+.sub .legal-en summary:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: var(--radius); }
+.sub .legal-en-body { padding: 4px 22px 18px; border-top: 1px solid var(--line); }
+.sub .legal-en-body h3 { margin-top: 24px; }
+.sub .legal-updated { margin-top: 32px !important; font-size: 14px !important; color: var(--muted); }
+@media (max-width: 900px) {
+  .sub .legal-layout.has-toc { display: block; }
+  .sub .legal-toc { position: static; margin: 0 0 36px; padding: 18px 20px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+}
+@media (max-width: 640px) {
+  .sub .legal-cards { grid-template-columns: 1fr; }
+  .sub .legal-head { margin-bottom: 28px; padding-bottom: 24px; }
+  .sub .legal-lead { font-size: 16.5px; }
+  .sub .legal-head h1 { font-size: 32px; hyphens: auto; overflow-wrap: break-word; }
+}
+
 /* ---------- Deckrüde: Vorstellung mit Zuchtzulassung ---------- */
 .sub .stud { text-align: left; margin-top: 12px; }
 .sub .stud-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }

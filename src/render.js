@@ -114,6 +114,43 @@ const MEMORIAL = [
 ];
 const longDate = iso => { const [y, m, d] = iso.split('-').map(Number); return `${d}. ${MONTHS[m - 1]} ${y}`; };
 const shortDate = iso => iso.split('-').reverse().join('.');
+// Rechtliche Seiten: eigener Kopf, Abschnitte mit Sprungmarken, englische Fassung eingeklappt
+const LEGAL = {
+  impressum: { title: 'Impressum', lead: 'Angaben zur Betreiberin dieser Website und rechtliche Hinweise.', enLabel: 'English version – Site Notice' },
+  datenschutz: { title: 'Datenschutzerklärung', lead: 'Welche Daten beim Besuch dieser Website verarbeitet werden und welche Rechte Sie haben.', enLabel: 'English version – Privacy Policy' },
+};
+function legalParts(slug, html) {
+  html = html.replace(/^\s*<div class="fx-section"><div class="fx-row"><div class="fx-col w-1-1">/, '').replace(/<\/div><\/div><\/div>\s*$/, '');
+  // E-Mail-Adressen und Telefonnummern anklickbar machen
+  const link = s => s
+    .replace(/(^|[\s>])([\w.+-]+@[\w-]+(?:\.[\w-]+)+)(?=[\s<,;)]|\.(?:\s|<|$)|$)/g, '$1<a href="mailto:$2">$2</a>')
+    .replace(/((?:Telefon|Telephone|Tel\.?):\s*)(\+[\d ()/-]{6,}\d)/g, (m, pre, num) => `${pre}<a href="tel:${num.replace(/[^\d+]/g, '')}">${num}</a>`);
+  const parts = html.split(/<h1[^>]*>[\s\S]*?<\/h1>/);
+  const de = link((parts.length > 1 ? parts[1] : parts[0]).trim());
+  let en = link((parts[2] || '').trim());
+  const used = new Set();
+  const idOf = t => {
+    let id = plain(t).toLowerCase().replace(/^\d+\.\s*/, '').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'abschnitt';
+    while (used.has(id)) id += '-2';
+    used.add(id);
+    return id;
+  };
+  const toc = [];
+  const secs = de.split(/(?=<h2[\s>])/).filter(s => s.trim()).map(s => {
+    const m = s.match(/^<h2[^>]*>([\s\S]*?)<\/h2>/);
+    if (!m) return `<section class="legal-sec">${s}</section>`;
+    const id = idOf(m[1]);
+    toc.push({ id, text: plain(m[1]).replace(/^\d+\.\s*/, '').replace(/:$/, '') });
+    return `<section class="legal-sec" id="${id}">${s.replace(/^<h2[^>]*>([\s\S]*?):?\s*<\/h2>/, '<h2>$1</h2>')}</section>`;
+  });
+  let body = secs.join('\n');
+  // Impressum: Betreiberin und Kontakt als Karten nebeneinander
+  if (slug === 'impressum' && secs.length > 2) body = `<div class="legal-cards">${secs.slice(0, 2).join('')}</div>\n` + secs.slice(2).join('\n');
+  en = en.replace(/<(\/?)h3/g, '<$1h4').replace(/<(\/?)h2/g, '<$1h3');
+  return { html: body, toc: slug === 'datenschutz' ? toc : [], en };
+}
+
 function memorialList(pages) {
   const all = pages.map(p => p.html).join('\n');
   return MEMORIAL.map(m => {
@@ -225,7 +262,7 @@ function routes() {
     const mem = MEMORIAL.some(m => m.slug === p.slug) ? memorialList(pages) : null;
     const memCur = mem && mem.find(m => m.slug === p.slug);
     if (memCur) trail.push(['Unvergessen', '/unvergessen/']);
-    trail.push([memCur ? memCur.name : p.title, url]);
+    trail.push([memCur ? memCur.name : LEGAL[p.slug] ? LEGAL[p.slug].title : p.title, url]);
     let galleryNav = null;
     const gi = site.galleries.indexOf(p.slug);
     if (gi > -1) {
@@ -244,6 +281,9 @@ function routes() {
         (m, rest) => (rest.trim() ? '<div class="gal-intro">' + rest.trim() + '</div>' : ''));
       // Fotos weiter unten erst beim Hinscrollen laden
       html = eagerFirst(html.replace(/<img (?![^>]*\bloading=)/g, '<img loading="lazy" decoding="async" '), 6);
+    } else if (LEGAL[p.slug]) {
+      const l = LEGAL[p.slug];
+      html = view('legal', { ...l, kind: p.slug, ...legalParts(p.slug, p.html), updated: p.modified ? longDate(p.modified.slice(0, 10)) : '' });
     } else if (p.slug === 'unvergessen') {
       html = view('memorial', { mode: 'index', dogs: memorialList(pages) });
     } else if (memCur) {

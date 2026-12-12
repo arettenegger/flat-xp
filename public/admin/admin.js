@@ -544,7 +544,7 @@
      ========================================================= */
   const view = () => $('#view');
 
-  const EDITOR_VIEWS = ['news', 'news-edit'];
+  const EDITOR_VIEWS = ['news', 'news-edit', 'statistik'];
   function route() {
     const h = location.hash.replace(/^#/, '') || 'news';
     const [name, arg] = h.split('/');
@@ -557,6 +557,7 @@
     if (name === 'seite') return pageEdit(decodeURIComponent(arg));
     if (name === 'einstellungen') return settings();
     if (name === 'seo') return seoOverview();
+    if (name === 'statistik') return statsView();
     newsList();
   }
   let lastHash = location.hash;
@@ -952,6 +953,114 @@
     };
     ['#sf', '#sg', '#q'].forEach(sel => $(sel).addEventListener('input', render));
     render();
+  }
+
+  /* ---------- Webstatistik ---------- */
+  const nf = n => Number(n || 0).toLocaleString('de-AT');
+  const SHORT_MONTHS = ['Jän', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const dShort = k => { const [, m, d] = k.split('-'); return `${+d}. ${SHORT_MONTHS[+m - 1]}`; };
+  function pageTitle(p) {
+    const fixed = { '/': 'Einstiegsseite', '/home/': 'Home', '/blog/': 'News (Übersicht)', '/galerien/': 'Galerien', '/kontakt/': 'Kontakt', '/kontakt/danke/': 'Kontakt – Danke' };
+    if (fixed[p]) return fixed[p];
+    const slug = p.replace(/^\/|\/$/g, '');
+    const hit = S.posts.find(x => x.data.slug === slug) || S.pages.find(x => x.data.slug === slug);
+    return hit ? hit.data.title : p;
+  }
+  async function statsView() {
+    const range = +(sessionStorage.getItem('xp-st-range') || 30);
+    view().innerHTML = `
+      <div class="head">
+        <div><h1>Webstatistik</h1><p>Eigene Zählung ohne Cookies – keine Daten an Dritte.</p></div>
+        <div class="st-range" role="group" aria-label="Zeitraum">${[[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [365, '12 Monate']]
+          .map(([n, l]) => `<button type="button" data-n="${n}" aria-pressed="${n === range}">${l}</button>`).join('')}</div>
+      </div>
+      <div id="st"><p class="st-empty">Lade Statistik …</p></div>`;
+    $$('.st-range button').forEach(b => b.onclick = () => { sessionStorage.setItem('xp-st-range', b.dataset.n); statsView(); });
+    let data;
+    try {
+      const r = await fetch('/admin/api/stats?days=' + range * 2, { headers: { Authorization: 'Bearer ' + await window.XP_FB.token() } });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || r.status);
+      data = await r.json();
+    } catch (e) { $('#st').innerHTML = `<p class="st-empty">Statistik konnte nicht geladen werden: ${esc(e.message)}</p>`; return; }
+    if (location.hash.replace('#', '') !== 'statistik') return;
+    const prev = data.days.slice(0, range), cur = data.days.slice(range);
+    const sum = (arr, k) => arr.reduce((s, d) => s + (d[k] || 0), 0);
+    const merge = (arr, k) => { const o = {}; arr.forEach(d => Object.entries(d[k] || {}).forEach(([a, n]) => { o[a] = (o[a] || 0) + n; })); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+    const vis = sum(cur, 'visitors'), views = sum(cur, 'views'), pVis = sum(prev, 'visitors');
+    const delta = pVis ? Math.round((vis - pVis) / pVis * 100) : null;
+    const perDay = vis / range;
+    const label = range === 365 ? '12 Monaten' : range + ' Tagen';
+    // Balken: bis 30 Tage täglich, 90 Tage wöchentlich, 12 Monate monatlich
+    let buckets;
+    if (range <= 30) buckets = cur.map(d => ({ label: dShort(d.day), tip: fmtDate(d.day), v: d.visitors, views: d.views }));
+    else if (range === 90) {
+      buckets = [];
+      for (let i = 0; i < cur.length; i += 7) { const w = cur.slice(i, i + 7); buckets.push({ label: dShort(w[0].day), tip: `${dShort(w[0].day)} – ${dShort(w[w.length - 1].day)}`, v: sum(w, 'visitors'), views: sum(w, 'views') }); }
+    } else {
+      const m = new Map();
+      cur.forEach(d => { const k = d.day.slice(0, 7); const b = m.get(k) || { label: SHORT_MONTHS[+k.slice(5) - 1], tip: MONTHS[+k.slice(5) - 1] + ' ' + k.slice(0, 4), v: 0, views: 0 }; b.v += d.visitors; b.views += d.views; m.set(k, b); });
+      buckets = [...m.values()];
+    }
+    const unit = range <= 30 ? 'Tag' : range === 90 ? 'Woche' : 'Monat';
+    const list = (rows, total, fmt) => rows.length
+      ? `<ul class="st-list">${rows.slice(0, 10).map(([k, n]) => `<li style="--w:${Math.max(2, Math.round(n / rows[0][1] * 100))}%"><span class="n">${fmt(k)}</span><span class="v">${nf(n)}</span></li>`).join('')}</ul>`
+      : '<p class="st-empty">Noch keine Daten.</p>';
+    const pages = merge(cur, 'pages'), sources = merge(cur, 'sources'), devices = merge(cur, 'devices');
+    $('#st').innerHTML = `
+      <div class="st-kpis">
+        <div class="card"><b>${nf(vis)}</b><span>Besucher</span><small class="${delta == null ? '' : delta >= 0 ? 'up' : 'down'}">${delta == null ? 'kein Vergleich möglich' : (delta >= 0 ? '▲ +' : '▼ ') + delta + ' % zum Zeitraum davor'}</small></div>
+        <div class="card"><b>${nf(views)}</b><span>Seitenaufrufe</span><small>in den letzten ${label}</small></div>
+        <div class="card"><b>${vis ? (views / vis).toLocaleString('de-AT', { maximumFractionDigits: 1 }) : '0'}</b><span>Seiten pro Besucher</span><small>angesehene Seiten je Besuch</small></div>
+        <div class="card"><b>${perDay.toLocaleString('de-AT', { maximumFractionDigits: perDay < 10 ? 1 : 0 })}</b><span>Besucher pro Tag</span><small>im Durchschnitt</small></div>
+      </div>
+      <div class="card st-chart">
+        <h2>Besucher pro ${unit}</h2>
+        <div id="chart"></div>
+        <details><summary>Als Tabelle anzeigen</summary>
+          <table class="st-table"><thead><tr><th>${unit}</th><th>Besucher</th><th>Seitenaufrufe</th></tr></thead>
+          <tbody>${buckets.map(b => `<tr><td>${esc(b.tip)}</td><td>${nf(b.v)}</td><td>${nf(b.views)}</td></tr>`).join('')}</tbody></table>
+        </details>
+      </div>
+      <div class="st-grid">
+        <div class="card st-box"><h2>Beliebteste Seiten</h2>${list(pages, views, p => `<a href="${esc(p)}" target="_blank" rel="noopener" title="${esc(p)}">${esc(pageTitle(p))}</a>`)}</div>
+        <div class="card st-box"><h2>Woher die Besucher kommen</h2>${list(sources, vis, esc)}</div>
+        <div class="card st-box"><h2>Geräte</h2>${list(devices, vis, esc)}</div>
+      </div>
+      <p class="st-note">Gezählt wird seit ${data.since ? fmtDate(data.since) : 'heute'}. Jeder Besucher zählt pro Tag einmal; Suchmaschinen-Roboter werden nicht mitgezählt. Es werden keine Cookies gesetzt und keine IP-Adressen gespeichert.</p>`;
+    drawChart($('#chart'), buckets, unit);
+  }
+  function drawChart(host, buckets, unit) {
+    const W = Math.max(320, host.clientWidth), H = 220, L = 34, B = 24, T = 8;
+    const max = Math.max(1, ...buckets.map(b => b.v));
+    const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => max / s <= 4) || Math.ceil(max / 4);
+    const top = Math.ceil(max / step) * step;
+    const y = v => T + (H - T - B) * (1 - v / top);
+    const cw = (W - L) / buckets.length, bw = Math.max(2, Math.min(28, cw - 2));
+    const every = Math.ceil(buckets.length / Math.floor((W - L) / 54));
+    let g = '<g class="grid">';
+    for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${nf(v)}</text>`;
+    g += '</g><g class="axis">';
+    buckets.forEach((b, i) => { if (i % every === 0) g += `<text x="${L + cw * i + cw / 2}" y="${H - 6}" text-anchor="middle">${esc(b.label)}</text>`; });
+    g += '</g>';
+    buckets.forEach((b, i) => {
+      const x = L + cw * i + (cw - bw) / 2, h = H - B - y(b.v);
+      const r = Math.min(4, bw / 2, h);
+      const bar = b.v ? `<path class="bar" d="M${x},${H - B}V${y(b.v) + r}a${r},${r} 0 0 1 ${r},-${r}H${x + bw - r}a${r},${r} 0 0 1 ${r},${r}V${H - B}Z"/>` : '';
+      g += `<g class="col">${bar}<rect class="hit" x="${L + cw * i}" y="${T}" width="${cw}" height="${H - T - B}" tabindex="0" data-i="${i}" aria-label="${esc(b.tip)}: ${b.v} Besucher, ${b.views} Seitenaufrufe"/></g>`;
+    });
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Besucher pro ${unit}">${g}</svg><div class="st-tip" hidden></div>`;
+    const tip = $('.st-tip', host);
+    const show = el => {
+      const b = buckets[+el.dataset.i];
+      tip.innerHTML = `<b>${esc(b.tip)}</b>${nf(b.v)} Besucher · ${nf(b.views)} Aufrufe`;
+      tip.style.left = (L + cw * +el.dataset.i + cw / 2) / W * host.clientWidth + 'px';
+      tip.style.top = (55 + y(b.v) / H * host.clientHeight) + 'px';
+      tip.hidden = false;
+    };
+    $$('.hit', host).forEach(el => {
+      el.addEventListener('mouseenter', () => show(el)); el.addEventListener('focus', () => show(el));
+      el.addEventListener('mouseleave', () => { tip.hidden = true; }); el.addEventListener('blur', () => { tip.hidden = true; });
+    });
   }
 
   /* ---------- Einstellungen ---------- */

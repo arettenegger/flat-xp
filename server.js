@@ -11,6 +11,7 @@
 const path = require('path');
 const express = require('express');
 const { routes } = require('./src/render');
+const stats = require('./src/stats');
 
 const fs = require('fs');
 
@@ -117,6 +118,17 @@ app.use('/admin/api/github', express.json({ limit: '25mb' }), async (req, res) =
   }
 });
 
+// Webstatistik für die Verwaltung (Admins und Content Creator, nur lesen)
+app.get('/admin/api/stats', async (req, res) => {
+  const m = /^Bearer (.+)$/.exec(req.get('authorization') || '');
+  let user;
+  try { user = await verifyFirebase(m && m[1]); } catch (e) {
+    return res.status(e.status || 401).json({ message: e.status ? e.message : 'Anmeldung abgelaufen – bitte neu anmelden.' });
+  }
+  if (!roleOf(user.email)) return res.status(403).json({ message: `Das Konto ${user.email} hat keinen Zugriff auf die Verwaltung.` });
+  res.set('Cache-Control', 'no-store').json(stats.report(+req.query.days || 30));
+});
+
 // Verwaltung (/admin/)
 app.get('/admin', (req, res, next) => (req.originalUrl === '/admin' ? res.redirect(301, '/admin/') : next()));
 app.use('/admin', express.static(path.join(__dirname, 'public', 'admin'), { index: 'index.html' }));
@@ -135,6 +147,8 @@ if (DEV) {
     walk(path.join(__dirname, 'content'));
     res.json(out);
   });
+  // Statistik ohne Anmeldung – nur lokal zum Testen der Ansicht
+  app.get('/__dev/stats', (req, res) => res.json(stats.report(+req.query.days || 30)));
 }
 
 let table = null;
@@ -142,6 +156,17 @@ function lookup(url) {
   if (DEV || !table) table = new Map(routes().map(r => [r.url, r]));
   return table.get(url);
 }
+
+// Besuchszählung (eigene Statistik, ohne Cookies) – gezählt werden nur Seiten, die es gibt
+const pageExists = p => {
+  if (!STATIC) return !!lookup(p);
+  const f = path.join(DIST, p, 'index.html');
+  return f.startsWith(DIST + path.sep) && fs.existsSync(f);
+};
+app.post('/api/hit', express.text({ type: '*/*', limit: '2kb' }), (req, res) => {
+  try { stats.hit(req, req.body, pageExists); } catch (e) { /* Zählung darf nie stören */ }
+  res.status(204).end();
+});
 
 // Formular-Ziel ist bewusst keine Datei, sonst beantwortet SiteGrounds nginx die Anfrage selbst
 app.post(['/kontakt/senden/', '/kontakt/senden', '/kontakt.php'], async (req, res) => {
