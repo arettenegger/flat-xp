@@ -146,9 +146,13 @@ function lookup(url) {
 // Formular-Ziel ist bewusst keine Datei, sonst beantwortet SiteGrounds nginx die Anfrage selbst
 app.post(['/kontakt/senden/', '/kontakt/senden', '/kontakt.php'], async (req, res) => {
   const b = req.body || {};
-  if (b.website) return res.redirect(303, '/kontakt/danke/');
+  // Das Formular sendet per fetch und erwartet JSON – ohne JavaScript bleibt es bei Weiterleitung bzw. Text
+  const wantsJson = /application\/json/.test(req.get('accept') || '');
+  const done = () => (wantsJson ? res.json({ ok: true }) : res.redirect(303, '/kontakt/danke/'));
+  const fail = (code, msg) => (wantsJson ? res.status(code).json({ ok: false, error: msg }) : res.status(code).send(msg));
+  if (b.website) return done();
   if (!b.name || !b.nachricht || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email || '') || !b.dsgvo) {
-    return res.status(400).send('Bitte Name, gültige E-Mail, Nachricht und Zustimmung angeben.');
+    return fail(400, 'Bitte Name, gültige E-Mail, Nachricht und Zustimmung angeben.');
   }
   const text = `Name: ${b.name}\nE-Mail: ${b.email}\nTelefon: ${b.telefon || ''}\nBetreff: ${b.betreff || ''}\n\n${b.nachricht}`;
   // Versand: SMTP, falls in SiteGround hinterlegt – sonst über das Mailsystem des Servers (sendmail)
@@ -157,7 +161,7 @@ app.post(['/kontakt/senden/', '/kontakt/senden', '/kontakt.php'], async (req, re
   const SENDMAIL = ['/usr/sbin/sendmail', '/usr/bin/sendmail'].find(f => fs.existsSync(f));
   if (!process.env.SMTP_HOST && !SENDMAIL) {
     console.log('--- Kontaktanfrage (kein Mailversand möglich) ---\n' + text);
-    return res.redirect(303, '/kontakt/danke/');
+    return done();
   }
   try {
     const nodemailer = require('nodemailer');
@@ -173,10 +177,10 @@ app.post(['/kontakt/senden/', '/kontakt/senden', '/kontakt.php'], async (req, re
       subject: 'Anfrage über flat-xp.at' + (b.betreff ? ': ' + String(b.betreff).replace(/[\r\n]/g, ' ') : ''), text,
     });
     console.log('Kontaktanfrage gesendet an ' + TO + ' (' + (process.env.SMTP_HOST ? 'SMTP' : 'sendmail') + ')');
-    res.redirect(303, '/kontakt/danke/');
+    done();
   } catch (e) {
     console.error(e);
-    res.status(500).send('Die Nachricht konnte nicht gesendet werden. Bitte direkt an info@flat-xp.at schreiben.');
+    fail(500, 'Die Nachricht konnte nicht gesendet werden. Bitte direkt an info@flat-xp.at schreiben.');
   }
 });
 

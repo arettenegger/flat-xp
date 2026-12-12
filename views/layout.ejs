@@ -20,6 +20,10 @@
 <% } %>
   <link rel="preload" href="/fonts/dm-serif-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/pt-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body class="<%= current === '/home/' ? 'is-home' : 'sub' %>">
@@ -97,6 +101,7 @@
     </div>
     <div class="footer-bottom">
       <p>© <%= site.since %>–<%= year %> Flat-XP · Dual Purpose · Alle Rechte vorbehalten · <a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a></p>
+      <p class="credit">Erstellt von <a href="https://it-market.at" target="_blank" rel="noopener">IT-Service Rettenegger</a></p>
     </div>
   </footer>
   <a href="#" class="to-top" aria-label="Nach oben">&#8593;</a>

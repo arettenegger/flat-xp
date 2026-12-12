@@ -30,10 +30,10 @@
       <fieldset class="topics">
         <legend>Worum geht es?</legend>
         <div class="chips">
-          <label class="chip"><input type="radio" name="betreff" value="Welpenanfrage" checked><span>Welpenanfrage</span></label>
-          <label class="chip"><input type="radio" name="betreff" value="Wurfplanung"><span>Wurfplanung</span></label>
-          <label class="chip"><input type="radio" name="betreff" value="Deckrüde"><span>Deckrüde</span></label>
-          <label class="chip"><input type="radio" name="betreff" value="Allgemeine Frage"><span>Allgemeine Frage</span></label>
+          <label class="chip"><input type="radio" name="betreff" value="Welpenanfrage" data-key="welpen" data-hint="Erzählen Sie uns gerne ein wenig über sich: Wohnsituation, Erfahrung mit Hunden, was Sie mit Ihrem Flat vorhaben und ab wann Sie sich einen Welpen wünschen." checked><span>Welpenanfrage</span></label>
+          <label class="chip"><input type="radio" name="betreff" value="Wurfplanung" data-key="wurfplanung" data-hint="Für welchen geplanten Wurf interessieren Sie sich – und ab wann suchen Sie einen Welpen?"><span>Wurfplanung</span></label>
+          <label class="chip"><input type="radio" name="betreff" value="Deckrüde" data-key="deckruede" data-hint="Erzählen Sie uns von Ihrer Hündin: Name, Alter, Zuchtzulassung und wann die nächste Läufigkeit erwartet wird."><span>Deckrüde</span></label>
+          <label class="chip"><input type="radio" name="betreff" value="Allgemeine Frage" data-key="frage" data-hint="Was möchten Sie wissen? Wir helfen gerne weiter."><span>Allgemeine Frage</span></label>
         </div>
       </fieldset>
 
@@ -56,13 +56,18 @@
       <div class="field">
         <label for="f-msg">Ihre Nachricht <span class="req" aria-hidden="true">*</span></label>
         <textarea id="f-msg" name="nachricht" rows="6" required maxlength="5000" aria-describedby="e-msg h-msg"></textarea>
-        <p class="hint" id="h-msg">Erzählen Sie uns gerne ein wenig über sich und Ihre Vorstellungen.</p>
+        <p class="hint" id="h-msg" aria-live="polite">Erzählen Sie uns gerne ein wenig über sich: Wohnsituation, Erfahrung mit Hunden, was Sie mit Ihrem Flat vorhaben und ab wann Sie sich einen Welpen wünschen.</p>
         <p class="err" id="e-msg" data-msg="Bitte schreiben Sie uns eine kurze Nachricht."></p>
       </div>
       <label class="hp" aria-hidden="true">Bitte leer lassen<input name="website" tabindex="-1" autocomplete="off"></label>
       <div class="field">
         <label class="check"><input type="checkbox" name="dsgvo" required aria-describedby="e-dsgvo"> <span>Ich bin damit einverstanden, dass meine Angaben zur Beantwortung meiner Anfrage verarbeitet werden. Details in der <a href="/datenschutz/">Datenschutzerklärung</a>. <span class="req" aria-hidden="true">*</span></span></label>
         <p class="err" id="e-dsgvo" data-msg="Bitte stimmen Sie der Verarbeitung Ihrer Angaben zu."></p>
+      </div>
+      <div class="form-alert" role="alert" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
+        <div><strong>Die Nachricht konnte gerade nicht gesendet werden.</strong>
+        <p>Ihre Eingaben bleiben erhalten – bitte versuchen Sie es gleich noch einmal. Oder erreichen Sie uns direkt unter <a href="tel:<%= site.phoneLink %>"><%= site.phone %></a> bzw. <a href="mailto:<%= site.email %>"><%= site.email %></a>.</p></div>
       </div>
       <button class="fx-btn send" type="submit"><span class="label">Nachricht senden</span><span class="arrow" aria-hidden="true">→</span></button>
     </form>
