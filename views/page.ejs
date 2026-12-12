@@ -1,9 +1,24 @@
-<div class="content"><%- html %>
-<% if (typeof galleryNav !== 'undefined' && galleryNav) { %>
+<% var gal = typeof galleryNav !== 'undefined' && galleryNav ? galleryNav : null; %>
+<div class="content<%= gal ? ' gal-page' : '' %>">
+<% if (gal) { %>
+  <header class="gal-head">
+    <div class="gal-head-text">
+      <p class="gal-eyebrow"><span><%= gal.catLabel %></span><% if (gal.year) { %><span><%= gal.year %></span><% } %><span>Galerie <%= gal.pos %> von <%= gal.total %></span></p>
+      <h1><%= gal.title %></h1>
+      <p class="gal-sum"><b><%= gal.count %></b> Fotos · zum Vergrößern antippen</p>
+    </div>
+    <div class="gal-head-actions">
+      <button type="button" class="fx-btn gal-play" data-gal-play><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Diashow starten</button>
+      <a class="back" href="/galerien/">Alle Galerien</a>
+    </div>
+  </header>
+<% } %>
+<%- html %>
+<% if (gal) { %>
   <nav class="gal-nav" aria-label="Weitere Galerien">
-    <% if (galleryNav.prev) { %><a class="prev" href="/<%= galleryNav.prev.slug %>/"><small>Vorherige Galerie</small><span><%= galleryNav.prev.title %><% if (galleryNav.prev.year) { %> <%= galleryNav.prev.year %><% } %></span></a><% } else { %><span></span><% } %>
+    <% if (gal.prev) { %><a class="prev" href="/<%= gal.prev.slug %>/"><small>Vorherige Galerie</small><span><%= gal.prev.title %><% if (gal.prev.year) { %> <%= gal.prev.year %><% } %></span></a><% } else { %><span></span><% } %>
     <a class="all" href="/galerien/">Alle Galerien</a>
-    <% if (galleryNav.next) { %><a class="next" href="/<%= galleryNav.next.slug %>/"><small>Nächste Galerie</small><span><%= galleryNav.next.title %><% if (galleryNav.next.year) { %> <%= galleryNav.next.year %><% } %></span></a><% } else { %><span></span><% } %>
+    <% if (gal.next) { %><a class="next" href="/<%= gal.next.slug %>/"><small>Nächste Galerie</small><span><%= gal.next.title %><% if (gal.next.year) { %> <%= gal.next.year %><% } %></span></a><% } else { %><span></span><% } %>
   </nav>
 <% } %>
 </div>

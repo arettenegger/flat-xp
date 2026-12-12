@@ -192,9 +192,21 @@ function routes() {
     if (gi > -1) {
       const all = galleryList(site, pages);
       const cur = all.find(g => g.slug === p.slug);
-      galleryNav = { prev: all[gi - 1] || null, next: all[gi + 1] || null, count: cur ? cur.count : 0, catLabel: cur ? cur.catLabel : '' };
+      galleryNav = {
+        prev: all[gi - 1] || null, next: all[gi + 1] || null, count: cur ? cur.count : 0, catLabel: cur ? cur.catLabel : '',
+        title: cur ? cur.title : p.title, year: cur ? cur.year : null, pos: gi + 1, total: all.length,
+      };
     }
-    list.push(page(url, 'page', { ...common, trail, galleryNav, jsonld: [crumbs(site, trail)], html: eagerFirst(sharpImages(p.html)) }));
+    let html = sharpImages(p.html);
+    if (galleryNav) {
+      // Überschrift steht im Galerie-Kopf – im Inhalt nicht doppelt
+      // (eine Unterzeile darunter bleibt als kurze Einleitung erhalten)
+      html = html.replace(/<div class="fx-title[^"]*">\s*<h[1-3][^>]*>[\s\S]*?<\/h[1-3]>([\s\S]*?)<\/div>/,
+        (m, rest) => (rest.trim() ? '<div class="gal-intro">' + rest.trim() + '</div>' : ''));
+      // Fotos weiter unten erst beim Hinscrollen laden
+      html = eagerFirst(html.replace(/<img (?![^>]*\bloading=)/g, '<img loading="lazy" decoding="async" '), 6);
+    } else html = eagerFirst(html);
+    list.push(page(url, 'page', { ...common, trail, galleryNav, jsonld: [crumbs(site, trail)], html }));
   }
 
   // News-Übersicht mit Seitennummerierung

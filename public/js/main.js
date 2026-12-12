@@ -148,7 +148,8 @@
   /* ---- Lightbox (Wischen, Tastatur, Fokus zurückgeben, Nachbarbilder vorladen) ---- */
   var links = Array.prototype.slice.call(document.querySelectorAll('a.lb'));
   if (!links.length) return;
-  var box, img, count, idx = 0, opener = null, tx = null;
+  var box, img, count, cap, playBtn, idx = 0, opener = null, tx = null, timer = null;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function build() {
     box = document.createElement('div');
     box.className = 'lightbox';
@@ -156,18 +157,20 @@
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-label', 'Bildergalerie');
     box.innerHTML = '<img alt=""><button class="lb-close" aria-label="Schließen">&times;</button>' +
-      '<button class="lb-prev" aria-label="Vorheriges Bild">&#8249;</button><button class="lb-next" aria-label="Nächstes Bild">&#8250;</button><span class="lb-count" aria-live="polite"></span>';
-    img = box.querySelector('img'); count = box.querySelector('.lb-count');
+      '<button class="lb-prev" aria-label="Vorheriges Bild">&#8249;</button><button class="lb-next" aria-label="Nächstes Bild">&#8250;</button>' +
+      '<div class="lb-bar"><button class="lb-play" aria-label="Diashow starten" hidden></button><span class="lb-count" aria-live="polite"></span><span class="lb-cap"></span></div>';
+    img = box.querySelector('img'); count = box.querySelector('.lb-count'); cap = box.querySelector('.lb-cap'); playBtn = box.querySelector('.lb-play');
+    playBtn.onclick = function () { if (timer) stopShow(); else startShow(); };
     img.addEventListener('load', function () { img.classList.remove('loading'); });
     box.addEventListener('click', function (e) { if (e.target === box) close(); });
     box.querySelector('.lb-close').onclick = close;
-    box.querySelector('.lb-prev').onclick = function () { open(idx - 1); };
-    box.querySelector('.lb-next').onclick = function () { open(idx + 1); };
+    box.querySelector('.lb-prev').onclick = function () { stopShow(); open(idx - 1); };
+    box.querySelector('.lb-next').onclick = function () { stopShow(); open(idx + 1); };
     box.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
     box.addEventListener('touchend', function (e) {
       if (tx === null) return;
       var dx = e.changedTouches[0].clientX - tx; tx = null;
-      if (Math.abs(dx) > 50) open(idx + (dx < 0 ? 1 : -1));
+      if (Math.abs(dx) > 50) { stopShow(); open(idx + (dx < 0 ? 1 : -1)); }
     });
     document.body.appendChild(box);
   }
@@ -182,23 +185,41 @@
     var inner = links[idx].querySelector('img');
     img.alt = inner ? inner.alt : '';
     count.textContent = (idx + 1) + ' / ' + links.length;
+    var fc = links[idx].closest('figure') && links[idx].closest('figure').querySelector('figcaption');
+    cap.textContent = fc ? fc.textContent.trim() : '';
+    playBtn.hidden = links.length < 3;
     box.style.display = 'flex';
     document.body.style.overflow = 'hidden';
     if (!wasOpen) box.querySelector('.lb-close').focus();
     if (links.length > 1) { preload(idx + 1); preload(idx - 1); }
   }
+  // Diashow: alle 4 Sekunden weiter, Pause per Knopf, Stopp bei Bedienung
+  function startShow() {
+    if (!box) build();
+    stopShow();
+    timer = setInterval(function () { open(idx + 1); }, reduced ? 6000 : 4000);
+    box.classList.add('playing'); playBtn.setAttribute('aria-label', 'Diashow anhalten');
+  }
+  function stopShow() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (box) { box.classList.remove('playing'); playBtn.setAttribute('aria-label', 'Diashow starten'); }
+  }
   function close() {
+    stopShow();
     box.style.display = 'none'; document.body.style.overflow = '';
     if (opener) { opener.focus(); opener = null; }
   }
+  var play = document.querySelector('[data-gal-play]');
+  if (play) play.addEventListener('click', function () { opener = play; open(0); startShow(); });
   links.forEach(function (a, n) {
     a.addEventListener('click', function (e) { e.preventDefault(); opener = a; open(n); });
   });
   document.addEventListener('keydown', function (e) {
     if (!box || box.style.display === 'none' || box.style.display === '') return;
     if (e.key === 'Escape') close();
-    if (e.key === 'ArrowLeft') open(idx - 1);
-    if (e.key === 'ArrowRight') open(idx + 1);
+    if (e.key === 'ArrowLeft') { stopShow(); open(idx - 1); }
+    if (e.key === 'ArrowRight') { stopShow(); open(idx + 1); }
+    if (e.key === ' ' && document.activeElement !== playBtn) { e.preventDefault(); if (timer) stopShow(); else startShow(); }
     if (e.key === 'Tab') { // Fokus in der Lightbox halten
       var f = box.querySelectorAll('button'), first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
