@@ -59,7 +59,8 @@ const EDITORS = (() => {
   try { file = JSON.parse(fs.readFileSync(path.join(__dirname, 'config', 'editors.json'), 'utf8')).editors || []; } catch (e) { /* keine Datei */ }
   return [...new Set([...file.map(x => String(x).trim().toLowerCase()).filter(Boolean), ...emailList(process.env.EDITOR_EMAILS)])];
 })();
-const roleOf = email => { const e = String(email || '').toLowerCase(); return ADMINS.includes(e) ? 'admin' : EDITORS.includes(e) ? 'editor' : null; };
+// Content Creator hat Vorrang: wer dort steht, ist eingeschränkt – auch wenn er zusätzlich in ADMIN_EMAILS steht
+const roleOf = email => { const e = String(email || '').toLowerCase(); return EDITORS.includes(e) ? 'editor' : ADMINS.includes(e) ? 'admin' : null; };
 const { checkEditor } = require('./src/editor-guard');
 const ghApi = async (url, opts = {}) => fetch('https://api.github.com' + url, {
   ...opts,
