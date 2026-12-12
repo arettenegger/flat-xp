@@ -12,6 +12,7 @@ const path = require('path');
 const express = require('express');
 const { routes } = require('./src/render');
 const stats = require('./src/stats');
+const { notifyMail, confirmationMail } = require('./src/mail');
 
 const fs = require('fs');
 
@@ -176,38 +177,76 @@ app.post(['/kontakt/senden/', '/kontakt/senden', '/kontakt.php'], async (req, re
   const done = () => (wantsJson ? res.json({ ok: true }) : res.redirect(303, '/kontakt/danke/'));
   const fail = (code, msg) => (wantsJson ? res.status(code).json({ ok: false, error: msg }) : res.status(code).send(msg));
   if (b.website) return done();
-  if (!b.name || !b.nachricht || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email || '') || !b.dsgvo) {
+  // Felder begrenzen und Zeilenumbrüche aus einzeiligen Angaben entfernen
+  const line = (v, max) => String(v || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, max);
+  const f = {
+    name: line(b.name, 100).replace(/[<>"]/g, ''), email: line(b.email, 150), telefon: line(b.telefon, 50),
+    betreff: line(b.betreff, 150), nachricht: String(b.nachricht || '').trim().slice(0, 5000),
+  };
+  if (!f.name || !f.nachricht || !/^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/.test(f.email) || !b.dsgvo) {
     return fail(400, 'Bitte Name, gültige E-Mail, Nachricht und Zustimmung angeben.');
   }
-  const text = `Name: ${b.name}\nE-Mail: ${b.email}\nTelefon: ${b.telefon || ''}\nBetreff: ${b.betreff || ''}\n\n${b.nachricht}`;
-  // Versand: SMTP, falls in SiteGround hinterlegt – sonst über das Mailsystem des Servers (sendmail)
+  // Schutz vor Missbrauch (die Bestätigung geht an die eingegebene Adresse): höchstens 3 Anfragen je IP in 10 Minuten
+  if (!contactAllowed(req.ip || '')) return fail(429, 'Sie haben gerade schon mehrere Nachrichten gesendet. Bitte versuchen Sie es in ein paar Minuten noch einmal.');
+  const text = `Name: ${f.name}\nE-Mail: ${f.email}\nTelefon: ${f.telefon}\nBetreff: ${f.betreff}\n\n${f.nachricht}`;
+  // Versand: SMTP, falls in SiteGround hinterlegt – sonst über das Mailsystem des Servers (sendmail).
+  // MAIL_DRY=1 (nur zum Testen): Mails werden nicht verschickt, sondern im Log ausgegeben.
   const TO = process.env.MAIL_TO || 'info@flat-xp.at';
   const FROM = process.env.MAIL_FROM || process.env.SMTP_USER || 'info@flat-xp.at';
-  const SENDMAIL = ['/usr/sbin/sendmail', '/usr/bin/sendmail'].find(f => fs.existsSync(f));
-  if (!process.env.SMTP_HOST && !SENDMAIL) {
+  const SENDMAIL = ['/usr/sbin/sendmail', '/usr/bin/sendmail'].find(x => fs.existsSync(x));
+  const DRY = !!process.env.MAIL_DRY;
+  if (!DRY && !process.env.SMTP_HOST && !SENDMAIL) {
     console.log('--- Kontaktanfrage (kein Mailversand möglich) ---\n' + text);
     return done();
   }
-  try {
-    const nodemailer = require('nodemailer');
-    const t = process.env.SMTP_HOST
+  const nodemailer = require('nodemailer');
+  const t = DRY ? nodemailer.createTransport({ jsonTransport: true })
+    : process.env.SMTP_HOST
       ? nodemailer.createTransport({
         host: process.env.SMTP_HOST, port: +(process.env.SMTP_PORT || 465), secure: +(process.env.SMTP_PORT || 465) === 465,
         auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
       })
       : nodemailer.createTransport({ sendmail: true, path: SENDMAIL, newline: 'unix' });
-    await t.sendMail({
+  const via = DRY ? 'Testmodus' : process.env.SMTP_HOST ? 'SMTP' : 'sendmail';
+  try {
+    const notify = notifyMail(f);
+    const info = await t.sendMail({
       from: `Flat-XP Website <${FROM}>`, to: TO,
-      replyTo: { name: String(b.name).replace(/[<>"\r\n]/g, ''), address: b.email },
-      subject: 'Anfrage über flat-xp.at' + (b.betreff ? ': ' + String(b.betreff).replace(/[\r\n]/g, ' ') : ''), text,
+      replyTo: { name: f.name, address: f.email },
+      subject: 'Anfrage über flat-xp.at' + (f.betreff ? ': ' + f.betreff : '') + ' – ' + f.name, text: notify.text, html: notify.html,
     });
-    console.log('Kontaktanfrage gesendet an ' + TO + ' (' + (process.env.SMTP_HOST ? 'SMTP' : 'sendmail') + ')');
-    done();
+    if (DRY) console.log('--- Testmodus: Mail an Flat-XP ---\n' + info.message);
+    console.log('Kontaktanfrage gesendet an ' + TO + ' (' + via + ')');
   } catch (e) {
     console.error(e);
-    fail(500, 'Die Nachricht konnte nicht gesendet werden. Bitte direkt an info@flat-xp.at schreiben.');
+    return fail(500, 'Die Nachricht konnte nicht gesendet werden. Bitte direkt an info@flat-xp.at schreiben.');
   }
+  // Bestätigung an den Absender – ein Fehler hier ändert nichts daran, dass die Anfrage angekommen ist
+  try {
+    const mail = confirmationMail(f);
+    const info = await t.sendMail({
+      from: `Flat-XP <${FROM}>`, to: { name: f.name, address: f.email }, replyTo: TO,
+      subject: 'Ihre Nachricht an Flat-XP ist angekommen', text: mail.text, html: mail.html,
+      headers: { 'Auto-Submitted': 'auto-replied', 'X-Auto-Response-Suppress': 'All' },
+    });
+    if (DRY) console.log('--- Testmodus: Bestätigung an Absender ---\n' + info.message);
+    console.log('Bestätigung gesendet an den Absender (' + via + ')');
+  } catch (e) { console.error('Bestätigung konnte nicht gesendet werden:', e.message); }
+  done();
 });
+
+// Drosselung des Kontaktformulars je IP
+const contactHits = new Map();
+function contactAllowed(ip) {
+  const now = Date.now();
+  const list = (contactHits.get(ip) || []).filter(x => now - x < 600000);
+  const ok = list.length < 3;
+  if (ok) list.push(now);
+  contactHits.set(ip, list);
+  return ok;
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of contactHits) if (!v.some(x => now - x < 600000)) contactHits.delete(k); }, 600000).unref();
+
 
 app.get(/.*/, (req, res) => {
   if (STATIC) {
