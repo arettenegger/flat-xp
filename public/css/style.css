@@ -898,6 +898,81 @@ html:has(body.sub) { scroll-padding-top: 80px; }
   .sub .gal-page .fx-gallery a { border-radius: 10px; }
 }
 
+/* ---------- Unvergessen: ruhige Erinnerungsseiten ----------
+   runde Porträts (auch kleine alte Fotos wirken so ruhig), warme Töne, Lebensdaten klar lesbar */
+.sub .mem-eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; font: 600 11.5px var(--head); letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
+.sub .mem-eyebrow svg { width: 15px; height: 15px; fill: currentColor; }
+.sub .mem-photo { display: block; border-radius: 50%; overflow: hidden; background: var(--paper-2); box-shadow: 0 0 0 6px var(--card), 0 0 0 7px var(--line-strong), var(--shadow); }
+.sub .mem-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; transition: transform .7s var(--ease); }
+
+.sub .mem-intro { text-align: center; max-width: 640px; margin: 0 auto 48px; }
+.sub .mem-intro h1 { margin: 0 0 14px; font-size: clamp(38px, 5vw, 60px); }
+.sub .mem-lead { margin: 0; font-size: 19px; color: var(--muted); text-wrap: balance; }
+.sub .mem-grid { list-style: none; margin: 0 auto; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; max-width: 1080px; }
+.sub .mem-card { flex: 0 1 calc((100% - 48px) / 3); min-width: 260px; }
+.sub .mem-card a { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 36px 24px 28px; text-align: center; text-decoration: none !important; color: var(--text);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s; }
+.sub .mem-card .mem-photo { width: 168px; height: 168px; margin-bottom: 24px; }
+.sub .mem-card h2 { margin: 0 0 4px; font-size: 30px; color: var(--ink); }
+.sub .mem-full { font-size: 15px; color: var(--muted); }
+.sub .mem-nick { margin-top: 6px; font-family: var(--display); font-style: italic; font-size: 18px; color: var(--green); }
+.sub .mem-dates { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font: 600 13px var(--head); letter-spacing: .06em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sub .mem-age { margin-top: 2px; font-size: 14px; color: var(--muted); }
+.sub .mem-more { margin-top: auto; padding-top: 20px; font: 600 11.5px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--green); }
+.sub .mem-more::after { content: ' →'; transition: margin .3s; }
+.sub .mem-card a:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--line-strong); }
+.sub .mem-card a:hover img { transform: scale(1.06); }
+.sub .mem-card a:focus-visible { outline: 3px solid var(--leaf); outline-offset: 3px; }
+
+.sub .mem-hero { display: grid; grid-template-columns: 280px 1fr; gap: 56px; align-items: center; max-width: 960px; margin: 0 auto 48px; padding-bottom: 44px; border-bottom: 1px solid var(--line); }
+.sub .mem-hero .mem-photo { width: 280px; height: 280px; cursor: zoom-in; }
+.sub .mem-hero .mem-photo:hover img { transform: scale(1.05); }
+.sub .mem-hero h1 { margin: 0 0 6px; font-size: clamp(44px, 6vw, 72px); line-height: 1; }
+.sub .mem-hero .mem-full { margin: 0; font-size: 19px; color: var(--text); }
+.sub .mem-hero .mem-full small { display: block; margin-top: 2px; font-size: 15px; color: var(--muted); }
+.sub .mem-hero .mem-nick { margin: 10px 0 0; font-size: 22px; }
+.sub .mem-facts { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 0; }
+.sub .mem-facts div { padding: 12px 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.sub .mem-facts dt { font: 600 10.5px var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.sub .mem-facts dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; color: var(--ink); }
+
+.sub .mem-body { max-width: 860px; margin: 0 auto; }
+.sub .mem-body .fx-section { background: none !important; padding: 0 !important; }
+.sub .mem-body .fx-row { margin: 0; gap: 0 32px; }
+.sub .mem-body .fx-col { padding: 0; }
+.sub .mem-body .mem-text > p { font-size: 18px; line-height: 1.7; }
+.sub .mem-body .mem-text > p em { color: var(--muted); }
+.sub .mem-body hr.fx-sep { margin: 32px 0; }
+.sub .mem-body h2 { margin: 40px 0 16px; font-size: 30px; }
+.sub .mem-body table { width: 100%; background: var(--card); }
+.sub .mem-body td:first-child { width: 34%; color: var(--muted); }
+.sub .mem-body td strong { font-weight: 600; }
+.sub .mem-body .fx-btn-wrap { display: inline-block; margin: 8px 10px 0 0; }
+
+.sub .mem-others { max-width: 960px; margin: 64px auto 0; padding-top: 44px; border-top: 1px solid var(--line); text-align: center; }
+.sub .mem-others h2 { margin: 0 0 28px; font-size: 28px; }
+.sub .mem-others ul { list-style: none; margin: 0 0 32px; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 40px; }
+.sub .mem-others a:not(.back) { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none !important; color: var(--ink); }
+.sub .mem-others .mem-photo { width: 104px; height: 104px; margin-bottom: 12px; box-shadow: 0 0 0 4px var(--card), 0 0 0 5px var(--line-strong); }
+.sub .mem-others b { font-family: var(--display); font-weight: 400; font-size: 20px; }
+.sub .mem-others small { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sub .mem-others a:hover img { transform: scale(1.08); }
+.sub .mem-others a:focus-visible { outline: 3px solid var(--leaf); outline-offset: 6px; border-radius: 12px; }
+@media (max-width: 760px) {
+  .sub .mem-intro { margin-bottom: 32px; }
+  .sub .mem-card { flex-basis: 100%; }
+  .sub .mem-hero { grid-template-columns: 1fr; justify-items: center; gap: 28px; text-align: center; margin-bottom: 32px; padding-bottom: 32px; }
+  .sub .mem-hero .mem-photo { width: 220px; height: 220px; }
+  .sub .mem-facts { justify-content: center; }
+  .sub .mem-facts div { padding: 10px 14px; }
+  .sub .mem-body .mem-text > p { font-size: 17px; }
+  .sub .mem-others ul { gap: 24px; }
+  .sub .mem-others .mem-photo { width: 84px; height: 84px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sub .mem-photo img, .sub .mem-card a { transition: none; }
+}
+
 /* ---------- Deckrüde: Vorstellung mit Zuchtzulassung ---------- */
 .sub .stud { text-align: left; margin-top: 12px; }
 .sub .stud-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }

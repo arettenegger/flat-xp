@@ -90,6 +90,28 @@ const GALLERY_META = {
   'oktobertreffen-2015': { title: 'Oktobertreffen', year: 2015, cat: 'treffen' },
   'unsere-hunde': { title: 'Unsere Hunde', cat: 'hunde' },
 };
+/* ---------- Unvergessen: unsere Hunde in Erinnerung ---------- */
+const MEMORIAL = [
+  { slug: 'undine-2', name: 'Undine', full: 'Undine vom Retrieverzwinger', titles: 'Österreichischer Champion und Veteranen-Champion', nick: 'unsere Lady', born: '2001-04-11', died: '2012-10-19', img: 'uploads%2F2017%2F06%2Fundine-1.webp' },
+  { slug: 'anna-2', name: 'Anna', full: 'Anna Karenina Flat-XP', nick: 'unser Seelchen', born: '2004-11-21', died: '2014-08-04', img: 'uploads%2F2017%2F06%2Fanna-1.webp' },
+  { slug: 'ally-mcbeal', name: 'Ally', full: 'Ally McBeal Flat-XP', titles: 'Österreichischer Champion mit Arbeitsprüfung', nick: 'unsere Arbeiterin', born: '2004-11-21', died: '2016-10-20', img: 'uploads%2F2017%2F09%2Fallynew1-1.webp' },
+  { slug: 'lilith', name: 'Lilith', full: 'Wonderful Thunderbird to Flat-XP', born: '2014-07-13', died: '2024-05-30', img: 'uploads%2F2021%2F03%2FLilith.webp' },
+  { slug: 'daisy-3', name: 'Daisy', full: 'Darling Desdemona Flat-XP', born: '2012-03-28', died: '2026-02-06', img: 'uploads%2F2017%2F07%2FDaisy-PORTRAIT-1.webp', pos: '50% 20%' },
+];
+const longDate = iso => { const [y, m, d] = iso.split('-').map(Number); return `${d}. ${MONTHS[m - 1]} ${y}`; };
+const shortDate = iso => iso.split('-').reverse().join('.');
+function memorialList(pages) {
+  const all = pages.map(p => p.html).join('\n');
+  return MEMORIAL.map(m => {
+    const [by, bm, bd] = m.born.split('-').map(Number), [dy, dm, dd] = m.died.split('-').map(Number);
+    const age = dy - by - (dm < bm || (dm === bm && dd < bd) ? 1 : 0);
+    // Foto-Adresse (mit Zugriffsschlüssel) aus den bestehenden Inhalten holen
+    const at = all.indexOf('/o/' + m.img + '?');
+    const img = at < 0 ? '' : all.slice(all.lastIndexOf('https://', at), all.indexOf('"', at)).replace(/&amp;/g, '&');
+    return { ...m, url: '/' + m.slug + '/', age, img, bornLong: longDate(m.born), diedLong: longDate(m.died), bornShort: shortDate(m.born), diedShort: shortDate(m.died) };
+  });
+}
+
 const GALLERY_CATS = { welpen: 'Würfe & Welpen', treffen: 'Treffen & Ausstellungen', training: 'Training', hunde: 'Unsere Hunde' };
 function galleryList(site, pages) {
   return site.galleries.map(slug => pages.find(p => p.slug === slug)).filter(Boolean).map(p => {
@@ -186,7 +208,10 @@ function routes() {
     const trail = [['Home', '/home/']];
     if (/^[a-z]-wurf$/.test(p.slug)) trail.push(['Würfe', WUERFE]);
     else if (site.galleries.includes(p.slug)) trail.push(['Galerien', '/galerien/']);
-    trail.push([p.title, url]);
+    const mem = MEMORIAL.some(m => m.slug === p.slug) ? memorialList(pages) : null;
+    const memCur = mem && mem.find(m => m.slug === p.slug);
+    if (memCur) trail.push(['Unvergessen', '/unvergessen/']);
+    trail.push([memCur ? memCur.name : p.title, url]);
     let galleryNav = null;
     const gi = site.galleries.indexOf(p.slug);
     if (gi > -1) {
@@ -205,6 +230,17 @@ function routes() {
         (m, rest) => (rest.trim() ? '<div class="gal-intro">' + rest.trim() + '</div>' : ''));
       // Fotos weiter unten erst beim Hinscrollen laden
       html = eagerFirst(html.replace(/<img (?![^>]*\bloading=)/g, '<img loading="lazy" decoding="async" '), 6);
+    } else if (p.slug === 'unvergessen') {
+      html = view('memorial', { mode: 'index', dogs: memorialList(pages) });
+    } else if (memCur) {
+      // alter Kopf und Foto-Spalte entfallen – beides steht jetzt im Erinnerungs-Kopf
+      let body = p.html
+        .replace(/<div class="fx-col w-1-1">[\s\S]*?<hr class="fx-sep"><\/div>/, '')
+        .replace(/<div class="fx-col w-1-[23]"><div style="text-align:center"><span class="fx-img"[^>]*>[\s\S]*?<\/span><\/div><\/div>/, '')
+        .replace(/<div class="fx-col w-1-1"><\/div>/g, '')
+        .replace(/<div class="fx-col w-(?:1-2|2-3)">/, '<div class="fx-col w-1-1 mem-text">');
+      const others = mem.filter(m => m.slug !== p.slug);
+      html = view('memorial', { mode: 'head', dog: memCur }) + '<div class="mem-body">' + body + '</div>' + view('memorial', { mode: 'others', dogs: others });
     } else html = eagerFirst(html);
     list.push(page(url, 'page', { ...common, trail, galleryNav, jsonld: [crumbs(site, trail)], html }));
   }

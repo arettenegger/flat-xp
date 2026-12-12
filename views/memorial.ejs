@@ -1,0 +1,52 @@
+<%
+  var heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+%>
+<% if (mode === 'index') { %>
+<div class="mem-page mem-index">
+  <header class="mem-intro">
+    <p class="mem-eyebrow"><%- heart %>In Erinnerung</p>
+    <h1>Unvergessen</h1>
+    <p class="mem-lead">Sie haben unsere Zucht geprägt und unser Leben bereichert – und bleiben für immer in unseren Herzen.</p>
+  </header>
+  <ul class="mem-grid">
+    <% dogs.forEach(function (d) { %>
+    <li class="mem-card">
+      <a href="<%= d.url %>">
+        <span class="mem-photo"><% if (d.img) { %><img src="<%= d.img %>" alt="<%= d.name %>" loading="lazy" decoding="async"<% if (d.pos) { %> style="object-position: <%= d.pos %>"<% } %>><% } %></span>
+        <h2><%= d.name %></h2>
+        <span class="mem-full"><%= d.full %></span>
+        <% if (d.nick) { %><span class="mem-nick">„<%= d.nick %>“</span><% } %>
+        <span class="mem-dates"><time datetime="<%= d.born %>"><%= d.bornShort %></time> – <time datetime="<%= d.died %>"><%= d.diedShort %></time></span>
+        <span class="mem-age"><%= d.age %> Jahre</span>
+        <span class="mem-more">Erinnerungen ansehen</span>
+      </a>
+    </li>
+    <% }) %>
+  </ul>
+</div>
+<% } else if (mode === 'head') { %>
+<header class="mem-page mem-hero">
+  <a class="mem-photo lb" href="<%= dog.img %>"<% if (!dog.img) { %> hidden<% } %>><img src="<%= dog.img %>" alt="<%= dog.full %>"<% if (dog.pos) { %> style="object-position: <%= dog.pos %>"<% } %>></a>
+  <div class="mem-hero-text">
+    <p class="mem-eyebrow"><%- heart %>Unvergessen</p>
+    <h1><%= dog.name %></h1>
+    <p class="mem-full"><%= dog.full %><% if (dog.titles) { %><small><%= dog.titles %></small><% } %></p>
+    <% if (dog.nick) { %><p class="mem-nick">„<%= dog.nick %>“</p><% } %>
+    <dl class="mem-facts">
+      <div><dt>Geboren</dt><dd><time datetime="<%= dog.born %>"><%= dog.bornLong %></time></dd></div>
+      <div><dt>Gestorben</dt><dd><time datetime="<%= dog.died %>"><%= dog.diedLong %></time></dd></div>
+      <div><dt>Alter</dt><dd><%= dog.age %> Jahre</dd></div>
+    </dl>
+  </div>
+</header>
+<% } else if (mode === 'others') { %>
+<nav class="mem-page mem-others" aria-label="Weitere unvergessene Hunde">
+  <h2>Ebenfalls unvergessen</h2>
+  <ul>
+    <% dogs.forEach(function (d) { %>
+    <li><a href="<%= d.url %>"><span class="mem-photo"><% if (d.img) { %><img src="<%= d.img %>" alt="" loading="lazy" decoding="async"<% if (d.pos) { %> style="object-position: <%= d.pos %>"<% } %>><% } %></span><b><%= d.name %></b><small><%= d.bornShort.slice(-4) %> – <%= d.diedShort.slice(-4) %></small></a></li>
+    <% }) %>
+  </ul>
+  <a class="back" href="/unvergessen/">Alle unvergessenen Hunde</a>
+</nav>
+<% } %>
